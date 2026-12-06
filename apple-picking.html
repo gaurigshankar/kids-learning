@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Pick the Last Apple</title>
+<style>
+:root {
+  --bg: #fbf7ee; --panel: #ffffff; --ink: #26303b; --muted: #8a8272; --line: #e3dccb;
+  --accent: #1e5bd8; --good: #1e8e3e; --gold: #f6b93b; --gold-dark: #b07800; --sky: #4aa8e8;
+  --btn: 56px; --safe-b: env(safe-area-inset-bottom, 0px);
+  box-sizing: border-box;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body {
+  position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; touch-action: manipulation;
+  background: var(--bg); color: var(--ink);
+  font-family: "Nunito", "Avenir Next", "Trebuchet MS", system-ui, sans-serif;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+#app {
+  height: 100vh; height: 100dvh; display: grid; gap: 8px; padding: calc(env(safe-area-inset-top, 0px) + 8px) max(12px, env(safe-area-inset-right, 0px)) calc(var(--safe-b) + 10px) max(12px, env(safe-area-inset-left, 0px));
+  grid-template-rows: auto auto 1fr auto; grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "cap" "orchard" "bar";
+  max-width: 1200px; margin: 0 auto;
+}
+
+/* top bar */
+#top { grid-area: top; display: flex; align-items: center; gap: 8px; min-height: 64px; }
+.ibtn {
+  position: relative; overflow: hidden; width: var(--btn); height: var(--btn); border-radius: 50%; flex: none;
+  border: 3px solid var(--line); background: var(--panel); font-size: calc(var(--btn) * .5); line-height: 1; padding: 0;
+  display: grid; place-items: center; cursor: pointer; color: var(--ink);
+}
+.ibtn:active { transform: scale(.92); }
+#home::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(30,91,216,.3); }
+#home.holding::after { height: 100%; transition: height 1.5s linear; }
+#dots { flex: 1; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 30px; min-height: var(--btn); }
+#dots span { filter: grayscale(1); opacity: .35; transition: all .3s; }
+#dots span.on { filter: none; opacity: 1; transform: scale(1.15); }
+#bobo { width: 72px; height: 72px; font-size: 48px; border-color: var(--gold); background: #fff3d1; animation: bounce 8s infinite; }
+#bobo.cheer { animation: jump .5s 2; }
+:focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
+
+/* caption: the spoken line, written and pictured, tap to hear it again */
+#cap { grid-area: cap; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 14px; background: var(--panel); border: 3px solid var(--line); border-radius: 24px; cursor: pointer; font-size: 20px; font-weight: 800; line-height: 1.15; transition: opacity .4s; }
+#cap.dim { opacity: .6; }
+#cpic { font-size: 26px; white-space: nowrap; }
+#ctxt { flex: 1; min-width: 0; }
+#ghost { position: fixed; z-index: 120; font-size: 52px; line-height: 1; pointer-events: none; opacity: .9; transform-origin: 30% 10%; }
+#ghost[hidden] { display: none; }
+
+/* orchard */
+#orchard { grid-area: orchard; min-height: 0; display: grid; place-items: center; }
+#row { position: relative; display: grid; align-items: end; justify-content: center; background: var(--panel); border: 3px solid var(--line); border-radius: 26px; padding: 10px 8px; }
+.cell {
+  position: relative; display: grid; place-items: center; line-height: 1; cursor: pointer; border-bottom: 8px solid transparent;
+  border-radius: 14px; transition: background .2s, transform .15s;
+}
+.cell .ap { display: grid; place-items: center; line-height: 1; filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
+.cell.gone { cursor: default; }
+.cell.gone .ap { border: 3px dashed var(--line); border-radius: 50%; filter: none; }
+.cell.gone .ap span { visibility: hidden; }
+.cell.m { border-bottom-color: var(--good); }
+.cell.sel { background: #fdf3da; background: color-mix(in srgb, var(--gold) 20%, var(--panel)); box-shadow: 0 0 0 4px var(--gold); transform: translateY(-6px); }
+.cell.cpusel { background: #eaf4fc; background: color-mix(in srgb, var(--sky) 18%, var(--panel)); box-shadow: 0 0 0 4px var(--sky); transform: translateY(-6px); }
+.cell.hint { box-shadow: 0 0 0 4px var(--gold-dark); animation: pulse 1s infinite; }
+.cell.plus { outline: 3px dashed var(--gold-dark); outline-offset: -3px; }
+.cell.plus::after { content: "+"; position: absolute; top: 2px; right: 2px; width: 26px; height: 26px; border-radius: 50%; background: var(--gold-dark); color: #fff; font-weight: 900; font-size: 20px; line-height: 26px; text-align: center; }
+.fuse { position: absolute; left: 6px; right: 6px; bottom: -6px; height: 6px; border-radius: 3px; background: var(--gold-dark); transform-origin: left; animation: drain linear forwards; }
+.crown { position: absolute; font-size: 34px; line-height: 1; pointer-events: none; z-index: 6; top: -26px; left: 50%; margin-left: -17px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.3)); }
+.crown.pulse { animation: pulse .8s 4; }
+#row.wait .cell { opacity: .75; }
+.cell .point { top: auto; bottom: -8px; animation: pointUp .9s infinite; }
+.point { position: absolute; top: -34px; left: 50%; margin-left: -18px; font-size: 38px; animation: point 0.9s infinite; pointer-events: none; z-index: 5; }
+.flyer { position: fixed; z-index: 90; pointer-events: none; line-height: 1; display: grid; place-items: center; opacity: .8; }
+
+/* baskets */
+#bar { grid-area: bar; display: flex; gap: 10px; justify-content: space-between; }
+.basket { position: relative; flex: 1; min-width: 0; min-height: 84px; display: flex; align-items: center; gap: 8px; background: var(--panel); border: 4px solid var(--line); border-radius: 26px; padding: 6px 10px; transition: border-color .2s; }
+.basket .who { font-size: 44px; line-height: 1; flex: none; }
+.basket .got { display: flex; flex-wrap: wrap; gap: 2px; font-size: 22px; line-height: 1; }
+.basket.turn { border-color: var(--gold); animation: pulse 1.2s infinite; }
+.bubble { display: none; position: absolute; top: -26px; left: 34px; font-size: 30px; line-height: 1; }
+.basket.think .bubble { display: block; }
+.basket.wob { animation: wob .4s 2; }
+.basket.jump .who { animation: jump .5s infinite; }
+.basket.cheer .who { animation: jump .5s 3; }
+.basket.think .who { animation: bob .8s infinite; }
+
+/* overlays */
+.overlay { position: fixed; inset: 0; z-index: 200; background: #fbf7ee; background: color-mix(in srgb, var(--bg) 94%, transparent); display: grid; place-items: center; align-content: center; gap: 18px; text-align: center; padding: 16px; }
+.overlay[hidden] { display: none; }
+.bigplay { width: 168px; height: 168px; border-radius: 50%; border: 0; background: var(--good); color: #fff; font-size: 84px; box-shadow: 0 10px 0 #136b2c; cursor: pointer; display: grid; place-items: center; padding: 0 0 0 10px; animation: pulse 1.2s infinite; }
+.bigplay:active { transform: translateY(6px); box-shadow: 0 4px 0 #136b2c; }
+.overlay .mascot { font-size: 96px; line-height: 1; }
+.overlay .stars { font-size: 64px; letter-spacing: 6px; }
+.confetti { position: fixed; top: -40px; z-index: 150; pointer-events: none; font-size: 32px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* grown-up corner (adult words are fine here: gated behind a sum) */
+.adult { font-size: 20px; }
+.adult h2 { margin: 0; font-size: 24px; }
+.adult .grp { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.adult .grp button, .adult .opt {
+  min-width: 64px; min-height: 56px; padding: 0 16px; font: inherit; font-weight: 800; color: var(--ink);
+  background: var(--panel); border: 3px solid var(--line); border-radius: 16px; cursor: pointer;
+}
+.adult .grp button.on { border-color: var(--accent); background: #e6eefc; background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.adult .note { color: var(--muted); font-size: 16px; max-width: 460px; }
+
+@keyframes pointUp { 50% { transform: translateY(-8px); } }
+@keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes wob { 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+@keyframes pulse { 50% { transform: scale(1.05); } }
+@keyframes bounce { 0%, 90%, 100% { transform: none; } 94% { transform: translateY(-8px); } 97% { transform: none; } }
+@keyframes jump { 50% { transform: translateY(-14px) scale(1.1); } }
+@keyframes bob { 50% { transform: translateY(-6px); } }
+@keyframes point { 50% { transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  #bobo, #bobo.cheer, .cell.hint, .basket.turn, .basket.cheer .who, .basket.think .who, .basket.jump .who, .basket.wob, .crown.pulse, .point, .cell .point, .bigplay { animation: none; }
+  .fuse { animation: none; transform: none; }
+  .basket.wob { outline: 4px dashed var(--accent); outline-offset: 3px; }
+  #ghost { transition: none !important; }
+  .cell.hint, .basket.turn { box-shadow: 0 0 0 6px var(--gold-dark); }
+}
+.howbtn { width: 72px; height: 72px; font-size: 40px; margin-top: 6px; }
+@media (orientation: landscape) and (max-height: 500px) { #top { min-height: 56px; } #cap { min-height: 40px; font-size: 18px; } #cpic { font-size: 22px; } }
+@media (min-width: 700px) { :root { --btn: 64px; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <button class="ibtn" id="home" aria-label="Hold to go home">🏠</button>
+    <div id="dots" role="img" aria-label="0 of 3 stars"><span>⭐</span><span>⭐</span><span>⭐</span></div>
+    <button class="ibtn" id="say" aria-label="Say it again">🔊</button>
+    <button class="ibtn" id="again" aria-label="Start this one again">🔄</button>
+    <button class="ibtn" id="bobo" aria-label="Help">🐿️</button>
+  </div>
+  <div id="cap" role="button" tabindex="0" aria-label="Say it again"><span id="cpic"></span><span id="ctxt"></span><span aria-hidden="true">🔊</span></div>
+  <div id="orchard"><div id="row" role="group" aria-label="Apples"></div></div>
+  <div id="bar">
+    <div class="basket" id="bme"><div class="who">🧒</div><div class="got" id="gme"></div></div>
+    <div class="basket" id="bcpu"><div class="who">🦔</div><div class="got" id="gcpu"></div><div class="bubble" id="bub">💭</div></div>
+  </div>
+</div>
+
+<div class="overlay" id="cover">
+  <div class="mascot">🐿️🍎</div>
+  <button class="bigplay" id="play" aria-label="Play">▶</button>
+  <button class="ibtn howbtn" id="how" aria-label="Show me how to play">👀</button>
+</div>
+<div class="overlay" id="levelend" hidden>
+  <div class="mascot">🤗</div>
+  <div class="stars">⭐⭐⭐</div>
+  <button class="bigplay" id="levelnext" aria-label="Next">▶</button>
+  <button class="ibtn howbtn" id="how2" aria-label="Show me how to play">👀</button>
+</div>
+<div class="overlay adult" id="gate" hidden role="dialog" aria-label="Grown-ups only">
+  <h2>Grown-ups only</h2>
+  <div id="sum"></div>
+  <div class="grp" id="sumopts"></div>
+</div>
+<div class="overlay adult" id="parent" hidden role="dialog" aria-label="Grown-up settings">
+  <h2>Grown-up corner</h2>
+  <div>Apples in a row</div><div class="grp" id="s-n"></div>
+  <div>Who goes first</div><div class="grp" id="s-first"></div>
+  <div>Hedgy plays</div><div class="grp" id="s-cpu"></div>
+  <div class="note">Friendly: Hedgy sometimes misses the winning move, so a new player can win. Smart: Hedgy always makes the winning move when there is one. Settings last until the page is closed.</div>
+  <button class="opt" id="pdone">Done</button>
+</div>
+<div id="ghost" hidden aria-hidden="true">👆</div>
+<div class="sr" id="live" aria-live="polite"></div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+
+  /* LOGIC:BEGIN (pure game logic; tools/verify-apple-picking.mjs runs this exact block) */
+  /* The game is Kayles on one row: take 1 apple or 2 neighbours, last apple wins.
+     Winning rule: leave an even picture (xor of segment values = 0). On a single row that is
+     "take the middle one (odd row) or middle two (even row), then copy your friend's move on the other side". */
+  var GR = [0];
+  function grundy(n) {
+    if (n <= 0) return 0;
+    if (GR[n] !== undefined) return GR[n];
+    var seen = {}, a, m = 0;
+    for (a = 0; a <= n - 1; a++) seen[grundy(a) ^ grundy(n - 1 - a)] = 1;
+    for (a = 0; a <= n - 2; a++) seen[grundy(a) ^ grundy(n - 2 - a)] = 1;
+    while (seen[m]) m++;
+    GR[n] = m; return m;
+  }
+  function segments(row) {
+    var out = [], run = 0, i;
+    for (i = 0; i < row.length; i++) { if (row[i]) run++; else { if (run) out.push(run); run = 0; } }
+    if (run) out.push(run);
+    return out;
+  }
+  function value(row) { return segments(row).reduce(function (x, l) { return x ^ grundy(l); }, 0); }
+  function legalMoves(row) {
+    var m = [], i;
+    for (i = 0; i < row.length; i++) {
+      if (!row[i]) continue;
+      m.push({ i: i, n: 1 });
+      if (row[i + 1]) m.push({ i: i, n: 2 });
+    }
+    return m;
+  }
+  function after(row, mv) { var r = row.slice(), k; for (k = 0; k < mv.n; k++) r[mv.i + k] = false; return r; }
+  function winningMoves(row) { return legalMoves(row).filter(function (mv) { return value(after(row, mv)) === 0; }); }
+  /* true when every piece of the picture has a twin of the same length ("both sides match") */
+  function isPaired(row) {
+    var c = {}, s = segments(row);
+    s.forEach(function (l) { c[l] = (c[l] || 0) + 1; });
+    return s.length > 0 && Object.keys(c).every(function (k) { return c[k] % 2 === 0; });
+  }
+  function choose(list, rnd) { return list[Math.floor(rnd() * list.length)]; }
+  /* style: smart = always win when possible; friendly = win 1 time in 3; gentle = never when avoidable; random = anything */
+  function pickMove(row, style, rnd) {
+    var all = legalMoves(row);
+    if (!all.length) return null;
+    if (style === 'random') return choose(all, rnd);
+    var w = winningMoves(row);
+    var others = all.filter(function (mv) { return value(after(row, mv)) !== 0; });
+    if (style === 'smart') return w.length ? choose(w, rnd) : choose(all, rnd);
+    if (style === 'gentle') return others.length ? choose(others, rnd) : choose(all, rnd);   /* level 1: never the winning move when there is a choice */
+    if (w.length && others.length) return rnd() < 0.34 ? choose(w, rnd) : choose(others, rnd);
+    return choose(w.length ? w : others, rnd);
+  }
+  function hintMove(row) { var w = winningMoves(row); return w.length ? w[0] : legalMoves(row)[0]; }
+  /* LOGIC:END */
+
+  var LEVELS = {
+    1: { rows: [3, 3, 4], first: 'me' },
+    2: { rows: [4, 5, 5], first: 'me' },
+    3: { rows: [5, 6, 7], first: 'me' },
+    4: { rows: [5, 6, 7], first: 'cpu' }
+  };
+  /* every line: 8 words or fewer. Each is shown as a caption with a picture, and spoken. */
+  var COPY = {
+    meet: 'This is Hedgy.',
+    turns: 'We take turns picking apples.',
+    goal: 'Take the last apple. Win the crown!',
+    one: 'Take one apple…',
+    two: '…or two that touch.',
+    rule: 'Take one apple, or two that touch.',
+    yours: 'Your turn!',
+    theirs: 'Hedgy goes first. Watch!',
+    match: 'Same on both sides!',
+    tapOne: 'Tap this apple.',
+    tapTwo: 'Tap these two apples.',
+    lastOne: 'One left! Tap it!',
+    both: 'Take both!',
+    take: 'Take these. Same on both sides!',
+    watch: 'Watch me!',
+    youWin: 'You got the crown!',
+    theyWin: 'Hedgy got the crown! Play again!',
+    done: 'You did it!',
+    hedgy: function (n) { return 'Hedgy takes ' + WORDS[n] + '.'; }
+  };
+  var HOLD_MS = 1500, GRACE_MS = 800, SEL_MS = 1600, PARENT_MS = 2000;
+  function hintMs() { return level === 1 ? [6000, 12000, 20000] : [8000, 16000, 30000]; }
+  var ov = { n: 0, first: 'auto', cpu: 'friendly' };     /* grown-up settings, this visit only */
+
+  var level = 1, rows = [], ri = 0, done = [false, false, false];
+  var N = 5, row = [], taken = { me: 0, cpu: 0 }, sel = [], cpuSel = [], turn = 'me', hintLevel = 0, hintMv = null, selMs = SEL_MS;
+  var crownOwner = null, tut = 0, tutGen = 0;          /* tut: 0 off, 1 scripted (input blocked), 2 the child finishes it */
+  var mode = 'cover';                 /* cover | play | ending | celebrate | levelend | adult */
+  var idleTimers = [], selT = null, cpuT = null, cpuT2 = null, demoT = null, endT = null, nextT = null, capT = null;
+  var cell = 64, home = $('home');
+
+  try { var sv = JSON.parse(localStorage.getItem('ap_v1')); if (sv && LEVELS[sv.level]) level = sv.level; } catch (e) {}
+  function save() { try { localStorage.setItem('ap_v1', JSON.stringify({ level: level })); } catch (e) {} }
+
+  /* ---------- sound: one voice at a time, in order ---------- */
+  function showCaption(t, pic) {
+    $('ctxt').textContent = t; $('cpic').textContent = pic || ''; $('cap').classList.remove('dim'); clearTimeout(capT);
+  }
+  var Speaker = {
+    ok: 'speechSynthesis' in window, voice: null,
+    ios: /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
+    last: '', lastPic: '', flip: false, gen: 0, busy: false, tm: null,
+    init: function () {
+      if (!this.ok) return; var self = this;
+      function pick() {
+        var vs = speechSynthesis.getVoices(); if (!vs.length) return;
+        var en = vs.filter(function (v) { return /^en/i.test(v.lang); });
+        var us = en.filter(function (v) { return /en[-_]US/i.test(v.lang); });
+        var good = function (v) { return !/espeak|english \(america\)/i.test(v.name); };
+        var pref = us.filter(function (v) { return /Samantha|Ava|Allison|Susan|Google US English|Aria|Jenny|Zira|Karen/i.test(v.name); });
+        self.voice = pref[0] || us.filter(good)[0] || en.filter(good)[0] || us[0] || en[0] || null;
+      }
+      pick(); speechSynthesis.onvoiceschanged = pick;
+    },
+    /* tell = an instruction: never cut off by a passing comment, replayed by the speaker button */
+    tell: function (t, done, pic) { this.last = t; this.lastPic = pic || ''; this.speak(t, done, true, pic); },
+    /* say = a passing comment: dropped if an instruction is still being spoken (the picture already shows it) */
+    say: function (t, done, pic) { if (this.busy) { $('live').textContent = t; return; } this.speak(t, done, false, pic); },
+    speak: function (t, done, instr, pic) {
+      var self = this, g = ++this.gen; this.busy = !!instr; clearTimeout(this.tm);
+      this.flip = !this.flip; $('live').textContent = t + (this.flip ? '​' : ''); showCaption(t, pic);
+      var fired = false;
+      function fin() {
+        if (fired || g !== self.gen) return;            /* a newer line replaced this one: its callbacks are void */
+        fired = true; clearTimeout(self.tm); self.busy = false;
+        capT = setTimeout(function () { $('cap').classList.add('dim'); }, 1500);
+        if (done) done();
+      }
+      if (!this.ok) { this.tm = setTimeout(fin, 900 + 70 * t.length); return; }
+      try {
+        var wait = speechSynthesis.speaking || speechSynthesis.pending;
+        if (wait) speechSynthesis.cancel();
+        setTimeout(function () {
+          if (g !== self.gen) return;
+          var u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = 0.85; u.pitch = self.ios ? 1.15 : 1.05; if (self.voice) u.voice = self.voice;
+          u.onstart = function () { if (g !== self.gen) return; clearTimeout(self.tm); self.tm = setTimeout(fin, 1500 + 90 * t.length); };
+          u.onend = function () { setTimeout(fin, 150); };
+          u.onerror = function (e) { if (e && (e.error === 'interrupted' || e.error === 'canceled')) return; clearTimeout(self.tm); self.tm = setTimeout(fin, 900 + 70 * t.length); };   /* speech failed: behave like silent play */
+          speechSynthesis.speak(u);
+          clearTimeout(self.tm); self.tm = setTimeout(fin, 6000);   /* in case it never starts */
+        }, wait ? 60 : 0);
+      } catch (e) { this.tm = setTimeout(fin, 900 + 70 * t.length); }
+    },
+    stop: function () { this.gen++; this.busy = false; clearTimeout(this.tm); if (this.ok) { try { speechSynthesis.cancel(); } catch (e) {} } }
+  };
+  var actx = null;
+  function unlockAudio() {
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { actx = null; }
+  }
+  function tone(f1, f2, dur, delay) {
+    if (!actx) return;
+    try {
+      var t = actx.currentTime + (delay || 0), o = actx.createOscillator(), g = actx.createGain();
+      o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) {}
+  }
+  function resumeAudio() { if (actx && actx.state !== 'running') { try { actx.resume(); } catch (e) {} } }
+  var Sfx = {
+    pop: function () { tone(520, 880, 0.08); },
+    boing: function () { tone(400, 200, 0.15); },
+    chime: function () { tone(523, 523, 0.18, 0); tone(659, 659, 0.18, 0.15); tone(784, 784, 0.3, 0.3); }
+  };
+
+  /* ---------- helpers ---------- */
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+  function clearTimers() { idleTimers.forEach(clearTimeout); idleTimers = []; }
+  function clearAll() {
+    clearTimers(); [selT, cpuT, cpuT2, demoT, endT, nextT].forEach(clearTimeout);
+    selT = cpuT = cpuT2 = demoT = endT = nextT = null; tut = 0; tutGen++; $('ghost').hidden = true;
+  }
+  function setTimers() {
+    clearTimers();
+    if (mode !== 'play' || turn !== 'me' || tut === 1) return;
+    var H = hintMs();
+    idleTimers = [
+      setTimeout(function () { escalate(1); }, H[0]),
+      setTimeout(function () { escalate(2); }, H[1]),
+      setTimeout(function () { escalate(3); }, H[2])
+    ];
+  }
+  function targetCells(mv) { var a = [], k; for (k = 0; k < mv.n; k++) a.push(mv.i + k); return a; }
+  function cellEl(i) { return document.querySelectorAll('#row .cell')[i]; }
+  function cpuStyle() { return (ov.cpu === 'friendly' && level === 1) ? 'gentle' : ov.cpu; }
+  function wobbleHedgy() { var b = $('bcpu'); b.classList.remove('wob'); void b.offsetWidth; b.classList.add('wob'); setTimeout(function () { b.classList.remove('wob'); }, 900); }
+  /* a hand that glides to an element and taps it (tutorial only) */
+  function ghostTap(target, cb) {
+    var g = $('ghost'), r = target.getBoundingClientRect(), x = r.left + r.width / 2 - 14, y = r.top + r.height * 0.4;
+    g.hidden = false; g.style.transition = 'none'; g.style.transform = 'none'; g.style.left = x + 'px'; g.style.top = Math.min(window.innerHeight - 80, y + 160) + 'px';
+    void g.offsetWidth; g.style.transition = 'left .7s ease-in-out, top .7s ease-in-out, transform .15s'; g.style.top = y + 'px';
+    setTimeout(function () { g.style.transform = 'scale(.8)'; }, 750);
+    setTimeout(function () { g.hidden = true; g.style.transform = 'none'; cb(); }, 950);
+  }
+
+  /* ---------- game flow ---------- */
+  function effN(n) {                   /* never shrink apples below 48px: show fewer apples on narrow screens */
+    if (ov.n) n = ov.n;
+    var aw = Math.min(window.innerWidth, 1200) - 24 - 22;
+    return Math.max(3, Math.min(n, Math.floor(aw / 56)));
+  }
+  function startLevel(noTut) {
+    $('cover').hidden = true; $('levelend').hidden = true;
+    if (level === 1 && !noTut) { startTutorial(); return; }
+    rows = LEVELS[level].rows; ri = 0; done = [false, false, false]; startRound(true);
+  }
+  function startRound(speak) {
+    clearAll();
+    N = effN(rows[ri]); row = []; for (var i = 0; i < N; i++) row.push(true);
+    taken = { me: 0, cpu: 0 }; sel = []; cpuSel = []; crownOwner = null;
+    var first = ov.first === 'auto' ? LEVELS[level].first : ov.first;
+    turn = first; mode = 'play';
+    hintLevel = (level === 1 && ri === 0 && first === 'me') ? 1 : 0;
+    hintMv = hintLevel ? hintMove(row) : null;
+    if (speak) {
+      if (turn === 'cpu') Speaker.tell(COPY.theirs, null, '🦔');
+      else if (hintLevel) Speaker.tell(COPY.yours, function () { Speaker.tell(hintMv.n === 2 ? COPY.tapTwo : COPY.tapOne, null, hintMv.n === 2 ? '👆🍎🍎' : '👆🍎'); }, '🧒');
+      else Speaker.tell(COPY.yours, null, '🧒');
+    }
+    render();
+    if (turn === 'cpu') scheduleCpu(); else setTimers();
+  }
+  /* first play: a guided game where the app plays both sides, then the child takes the last apple */
+  function startTutorial() {
+    clearAll(); var g = tutGen; tut = 1;
+    $('cover').hidden = true; $('levelend').hidden = true;
+    rows = LEVELS[level].rows; ri = 0; done = [false, false, false];
+    N = 4; row = [true, true, true, true]; taken = { me: 0, cpu: 0 }; sel = []; cpuSel = []; turn = 'me'; mode = 'play'; hintLevel = 0; hintMv = null; crownOwner = null;
+    render();
+    function ok() { return g === tutGen && tut === 1; }
+    function later(ms, f) { setTimeout(function () { if (ok()) f(); }, ms); }
+    $('bcpu').classList.add('jump');
+    Speaker.tell(COPY.meet, function () { $('bcpu').classList.remove('jump'); later(300, s2); }, '🦔');
+    function s2() { $('bme').classList.add('turn'); Speaker.tell(COPY.turns, function () { $('bme').classList.remove('turn'); later(300, s3); }, '🧒 🦔'); }
+    function s3() { var c = document.querySelector('.crown'); if (c) c.classList.add('pulse'); Speaker.tell(COPY.goal, function () { later(300, s4); }, '👑'); }
+    function s4() {
+      var pend = 2; function j() { if (--pend === 0) later(300, s5); }
+      Speaker.tell(COPY.one, j, '🍎');
+      ghostTap(cellEl(0), function () { if (ok()) take(0, 1, 'me'); j(); });
+    }
+    function s5() {
+      cpuSel = [1, 2]; render();
+      Speaker.tell(COPY.two, function () { later(200, s6); }, '🍎🍎');
+      later(900, function () { take(1, 2, 'cpu'); });
+    }
+    function s6() {
+      tut = 2; hintLevel = 1; hintMv = { i: 3, n: 1 }; render(); setTimers();
+      Speaker.tell(COPY.lastOne, null, '👑🍎');
+    }
+  }
+  function escalate(n) {
+    if (mode !== 'play' || turn !== 'me' || demoT || tut === 1) return;
+    if (n <= hintLevel && n !== 3) return;
+    hintLevel = Math.max(hintLevel, n); hintMv = hintMove(row);
+    var pic = hintMv.n === 2 ? '👆🍎🍎' : '👆🍎';
+    if (hintLevel === 1) Speaker.tell(hintMv.n === 2 ? COPY.tapTwo : COPY.tapOne, null, pic);
+    else if (hintLevel === 2) { Speaker.tell(level >= 2 ? COPY.take : (hintMv.n === 2 ? COPY.tapTwo : COPY.tapOne), null, pic); flyGhost(); }
+    else { demo(); return; }
+    render();
+  }
+  function boboTap() {
+    if (mode !== 'play' || turn !== 'me' || tut === 1) { sayAgain(); return; }
+    escalate(Math.min(3, hintLevel + 1));
+  }
+  function sayAgain() {
+    if (mode === 'play' && turn === 'me' && tut !== 1) Speaker.tell(COPY.goal, function () { Speaker.tell(COPY.rule, function () { Speaker.tell(COPY.yours, null, '🧒'); }, '🍎  or  🍎🍎'); }, '👑');
+    else if (Speaker.last) Speaker.tell(Speaker.last, null, Speaker.lastPic);
+  }
+  /* The demo makes ONE move for the child, then hands control back. */
+  function demo() {
+    clearTimers(); sel = []; clearTimeout(selT); Speaker.tell(COPY.watch, null, '👀'); hintLevel = 3; hintMv = hintMove(row); render();
+    demoT = setTimeout(function () {
+      demoT = null;
+      if (mode !== 'play' || turn !== 'me') return;
+      take(hintMv.i, hintMv.n, 'me');
+    }, 1200);
+  }
+  function flyThing(emoji, a, b, size, dur) {
+    if (REDUCED) return;
+    var f = el('div', 'flyer', emoji); f.style.opacity = 1;
+    f.style.fontSize = size + 'px'; f.style.left = a.left + 'px'; f.style.top = a.top + 'px'; f.style.width = a.width + 'px'; f.style.height = a.height + 'px';
+    document.body.appendChild(f);
+    var an = f.animate([{ transform: 'none' }, { transform: 'translate(' + (b.left + b.width / 2 - a.left - a.width / 2) + 'px,' + (b.top + b.height / 2 - a.top - a.height / 2) + 'px) scale(.5)' }], { duration: dur, easing: 'ease-in-out' });
+    an.onfinish = function () { f.remove(); };
+  }
+  function flyGhost() { if (hintMv && cellEl(hintMv.i)) flyThing('🍎', $('bobo').getBoundingClientRect(), cellEl(hintMv.i).getBoundingClientRect(), 40, 900); }
+  function flyToBasket(i, n, who) {
+    var dst = $(who === 'me' ? 'bme' : 'bcpu'), k; if (!dst) return;
+    var b = dst.getBoundingClientRect(); b = { left: b.left + 20, top: b.top, width: 40, height: b.height };
+    for (k = 0; k < n; k++) { var c = cellEl(i + k); if (c) flyThing('🍎', c.getBoundingClientRect(), b, Math.round(cell * .7), 450); }
+  }
+  function flyCrown(who) {
+    var c = document.querySelector('.crown'), dst = $(who === 'me' ? 'bme' : 'bcpu');
+    if (c && dst) { var b = dst.getBoundingClientRect(); flyThing('👑', c.getBoundingClientRect(), { left: b.left + 10, top: b.top, width: 40, height: b.height }, 40, 700); }
+  }
+  /* near the end, point straight at the winning take (levels 1-2) */
+  function endgameLine() {
+    if (level > 2) return null;
+    var sg = segments(row); if (sg.length !== 1 || sg[0] > 2) return null;
+    hintLevel = Math.max(hintLevel, 1); hintMv = { i: row.indexOf(true), n: sg[0] };
+    return sg[0] === 1 ? COPY.lastOne : COPY.both;
+  }
+
+  /* the ONE state transition: who takes n apples starting at position i */
+  function take(i, n, who) {
+    if (mode !== 'play' || turn !== who) return;
+    if (!row[i] || (n === 2 && !row[i + 1])) return;
+    flyToBasket(i, n, who);              /* before render(): the apples are still on screen */
+    clearTimers(); clearTimeout(selT); clearTimeout(cpuT2);
+    sel = []; cpuSel = [];
+    row = after(row, { i: i, n: n }); taken[who] += n;
+    Sfx.pop();
+    if (who === 'me') hintLevel = hintLevel > 2 ? 0 : Math.max(0, hintLevel - 1);
+    hintMv = null;
+    if (!segments(row).length) { flyCrown(who); crownOwner = who; mode = 'ending'; render(); endT = setTimeout(function () { finish(who); }, GRACE_MS); return; }
+    turn = who === 'me' ? 'cpu' : 'me';
+    if (tut === 1) { render(); return; }               /* the tutorial script drives everything */
+    if (who === 'me') {
+      render();
+      var paired = level >= 2 && isPaired(row);
+      if (paired) Speaker.say(COPY.match, null, '🍎=🍎');
+      scheduleCpu(paired ? 500 : 0);
+    } else {
+      if (hintLevel) hintMv = hintMove(row);
+      var eg = endgameLine();
+      render();
+      Speaker.tell(COPY.hedgy(n), function () { Speaker.tell(eg || COPY.yours, null, eg ? (row.filter(Boolean).length === 1 ? '👑🍎' : '👆🍎🍎') : '🧒'); }, '🦔');
+      setTimers();
+    }
+  }
+  function scheduleCpu(extra) {
+    clearTimeout(cpuT); render();
+    cpuT = setTimeout(function () {
+      cpuT = null;
+      if (mode !== 'play' || turn !== 'cpu') return;
+      var mv = pickMove(row, cpuStyle(), Math.random); if (!mv) return;
+      cpuSel = targetCells(mv); render();
+      cpuT2 = setTimeout(function () { cpuT2 = null; take(mv.i, mv.n, 'cpu'); }, 600);
+    }, 1000 + (extra || 0));
+  }
+  function finish(who) {
+    if (mode !== 'ending') return;
+    var wasTut = tut; mode = 'celebrate'; clearTimers(); hintLevel = 0; hintMv = null;
+    if (!wasTut) done[ri] = true;
+    render(); renderDots();
+    var b = $('bobo');
+    if (who === 'me') {
+      Sfx.chime(); confetti(); Speaker.tell(COPY.youWin, null, '👑');
+      b.textContent = '🤗'; b.classList.add('cheer'); setTimeout(function () { b.textContent = '🐿️'; b.classList.remove('cheer'); }, 1200);
+      $('bme').classList.add('cheer');
+    } else {
+      Sfx.pop(); Speaker.tell(COPY.theyWin, null, '🦔👑'); $('bcpu').classList.add('cheer');
+    }
+    nextT = setTimeout(function () {
+      if (mode !== 'celebrate') return;
+      if (wasTut) { startLevel(true); return; }
+      ri++; if (ri >= 3) levelDone(); else startRound(true);
+    }, 3200);
+  }
+  function levelDone() {
+    clearAll(); mode = 'levelend'; Sfx.chime(); Speaker.tell(COPY.done, null, '⭐⭐⭐'); $('levelend').hidden = false;
+    if (level < 4) level++;                       /* the last level simply repeats */
+    save();
+  }
+  function confetti() {
+    if (REDUCED) return;
+    var E = ['🎉', '⭐', '🍎', '✨'];
+    for (var i = 0; i < 24; i++) {
+      var c = el('div', 'confetti', E[i % E.length]); c.style.left = (Math.random() * 95) + 'vw'; document.body.appendChild(c);
+      (function (c) { var a = c.animate([{ transform: 'translateY(0) rotate(0)', opacity: 1 }, { transform: 'translateY(' + (window.innerHeight + 80) + 'px) rotate(' + (Math.random() * 540 - 270) + 'deg)', opacity: 1 }], { duration: 1000 + Math.random() *250, delay: Math.random() * 200, easing: 'ease-in', fill: 'both' }); a.onfinish = function () { c.remove(); }; })(c);
+    }
+  }
+
+  /* ---------- rendering ---------- */
+  function renderDots() {
+    var d = $('dots').children, n = 0;
+    for (var i = 0; i < 3; i++) { d[i].className = done[i] ? 'on' : ''; if (done[i]) n++; }
+    $('dots').setAttribute('aria-label', n + ' of 3 stars');
+  }
+  function renderRow() {
+    var box = $('row'), orch = $('orchard');
+    var aw = Math.max(200, (orch.clientWidth || window.innerWidth - 24) - 22), ah = orch.clientHeight || 300;
+    cell = Math.floor(Math.max(56, Math.min(112, aw / N, (ah - 70) / 1.25)));
+    var ap = cell - 8, h = Math.round(cell * 1.25);
+    box.style.gridTemplateColumns = 'repeat(' + N + ', ' + cell + 'px)'; box.style.gridAutoRows = h + 'px';
+    box.innerHTML = '';
+    box.classList.toggle('wait', mode === 'play' && turn === 'cpu');
+    var paired = level >= 2 && isPaired(row) && mode === 'play';
+    var segOf = []; (function () { var run = 0, start = 0, i; for (i = 0; i <= row.length; i++) { if (i < row.length && row[i]) { if (!run) start = i; run++; } else { if (run) for (var k = start; k < i; k++) segOf[k] = true; run = 0; } } })();
+    var showHint = mode === 'play' && turn === 'me' && hintLevel >= 1 && hintMv, hc = showHint ? targetCells(hintMv) : [];
+    var left = row.filter(Boolean).length;
+    for (var i = 0; i < N; i++) {
+      var c = el('div', 'cell' + (row[i] ? '' : ' gone')); c.style.height = h + 'px';
+      c.dataset.i = i;
+      var a = el('div', 'ap'); a.style.width = a.style.height = ap + 'px'; a.style.fontSize = Math.round(ap * .85) + 'px';
+      a.appendChild(el('span', '', '🍎')); c.appendChild(a);
+      if (row[i]) {
+        c.setAttribute('role', 'button'); c.tabIndex = 0; c.setAttribute('aria-label', 'Apple ' + (i + 1));
+        if (paired && segOf[i]) c.classList.add('m');
+        if (sel.indexOf(i) >= 0) { c.classList.add('sel'); var fz = el('div', 'fuse'); fz.style.animationDuration = selMs + 'ms'; c.appendChild(fz); }
+        if (sel.length === 1 && Math.abs(sel[0] - i) === 1) c.classList.add('plus');
+        if (cpuSel.indexOf(i) >= 0) c.classList.add('cpusel');
+        if (hc.indexOf(i) >= 0) { c.classList.add('hint'); if (i === hc[0]) c.appendChild(el('div', 'point', '👆')); }
+        if (left === 1) c.appendChild(el('div', 'crown', '👑'));
+        (function (i) {
+          c.addEventListener('click', function () { tapApple(i); });
+          c.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapApple(i); } });
+        })(i);
+      }
+      box.appendChild(c);
+    }
+    if (left > 1) box.appendChild(el('div', 'crown', '👑'));
+    box.setAttribute('aria-label', left + ' apples left');
+  }
+  function renderBaskets() {
+    ['me', 'cpu'].forEach(function (w) {
+      var g = $(w === 'me' ? 'gme' : 'gcpu'); g.innerHTML = '';
+      if (crownOwner === w) g.appendChild(el('span', '', '👑'));
+      for (var k = 0; k < taken[w]; k++) g.appendChild(el('span', '', '🍎'));
+      var b = $(w === 'me' ? 'bme' : 'bcpu');
+      b.classList.toggle('turn', mode === 'play' && turn === w && w === 'me' && tut !== 1);
+      b.classList.toggle('think', mode === 'play' && turn === 'cpu' && w === 'cpu');
+      if (mode === 'play') b.classList.remove('cheer');
+    });
+  }
+  function render() { renderDots(); renderRow(); renderBaskets(); }
+
+  /* ---------- input ---------- */
+  function commitSel() {
+    selT = null;
+    if (mode !== 'play' || turn !== 'me' || !sel.length) return;
+    var s = sel.slice().sort(function (a, b) { return a - b; });
+    take(s[0], s.length, 'me');
+  }
+  function tapApple(i) {
+    if (mode !== 'play' || !row[i]) return;
+    if (turn === 'cpu') { wobbleHedgy(); return; }             /* "wait, it's Hedgy's turn" */
+    if (turn !== 'me' || demoT || tut === 1) return;
+    clearTimeout(selT);
+    var hint2 = (hintLevel >= 1 && hintMv && hintMv.n === 2) ? targetCells(hintMv) : null;
+    var followed = hintLevel >= 1 && hintMv && hintMv.n === 1 && hintMv.i === i;
+    if (sel.length === 0 && hint2 && hint2.indexOf(i) >= 0) sel = hint2.slice();       /* tapping a lit pair takes the pair */
+    else if (sel.length === 1 && sel[0] === i) sel = [];
+    else if (sel.length === 1 && Math.abs(sel[0] - i) === 1) sel = [Math.min(sel[0], i), Math.max(sel[0], i)];
+    else if (sel.length === 2 && sel.indexOf(i) >= 0) sel = [sel[0] === i ? sel[1] : sel[0]];
+    else sel = [i];
+    if (sel.length === 2) selMs = 450;
+    else if (sel.length === 1) selMs = (followed || !(row[sel[0] - 1] || row[sel[0] + 1])) ? 500 : SEL_MS;   /* no neighbour to add: don't make them wait */
+    hintMv = hintLevel ? hintMove(row) : null;
+    render();
+    if (sel.length) { Sfx.pop(); selT = setTimeout(commitSel, selMs); } else Sfx.boing();
+    setTimers();
+  }
+  $('cap').addEventListener('click', function () { if (Speaker.last) Speaker.tell(Speaker.last, null, Speaker.lastPic); });
+  document.addEventListener('pointerdown', function () { resumeAudio(); }, true);
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) resumeAudio(); else Speaker.stop(); });
+  window.addEventListener('pagehide', function () { Speaker.stop(); });
+
+  /* ---------- buttons ---------- */
+  var holdT = null;
+  function holdStart() { home.classList.add('holding'); clearTimeout(holdT); holdT = setTimeout(function () { location.href = 'index.html'; }, HOLD_MS); }
+  function holdEnd() { home.classList.remove('holding'); clearTimeout(holdT); }
+  home.addEventListener('pointerdown', holdStart);
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { home.addEventListener(ev, holdEnd); });
+  home.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); location.href = 'index.html'; } });
+  $('bobo').addEventListener('click', boboTap);
+  $('say').addEventListener('click', sayAgain);
+  $('again').addEventListener('click', function () { if (mode === 'play') startRound(false); });
+  $('levelnext').addEventListener('click', function () { startLevel(); });
+  function howTo() { unlockAudio(); Speaker.init(); startTutorial(); }
+  $('how').addEventListener('click', howTo);
+  $('how2').addEventListener('click', howTo);
+  $('play').addEventListener('click', function () {
+    unlockAudio(); Speaker.init(); startLevel();
+  });
+
+  /* ---------- grown-up corner: hold the star dots 2 s, answer a sum ---------- */
+  var pT = null, back = 'play';
+  function pStart() { clearTimeout(pT); pT = setTimeout(openGate, PARENT_MS); }
+  function pEnd() { clearTimeout(pT); }
+  ['pointerdown'].forEach(function (ev) { $('dots').addEventListener(ev, pStart); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { $('dots').addEventListener(ev, pEnd); });
+  function openGate() {
+    if (mode === 'cover' || mode === 'adult' || mode === 'levelend') return;
+    back = mode; clearAll(); mode = 'adult';
+    var a = 5 + Math.floor(Math.random() * 4), b = 4 + Math.floor(Math.random() * 4), right = a + b;
+    $('sum').textContent = 'What is ' + a + ' + ' + b + '?';
+    var opts = [right, right + 1, right - 1 > 0 ? right - 1 : right + 2].sort(function () { return Math.random() - 0.5; }), box = $('sumopts'); box.innerHTML = '';
+    opts.forEach(function (v) {
+      var bt = el('button', 'opt', String(v));
+      bt.addEventListener('click', function () { $('gate').hidden = true; if (v === right) openParent(); else closeAdult(); });
+      box.appendChild(bt);
+    });
+    $('gate').hidden = false;
+  }
+  function closeAdult() { $('gate').hidden = true; $('parent').hidden = true; mode = 'play'; startRound(false); }
+  function group(id, key, list) {
+    var box = $(id); box.innerHTML = '';
+    list.forEach(function (o) {
+      var bt = el('button', ov[key] === o[0] ? 'on' : '', o[1]);
+      bt.addEventListener('click', function () { ov[key] = o[0]; group(id, key, list); });
+      box.appendChild(bt);
+    });
+  }
+  function openParent() {
+    group('s-n', 'n', [[0, 'Auto'], [3, '3'], [4, '4'], [5, '5'], [6, '6'], [7, '7']]);
+    group('s-first', 'first', [['auto', 'Auto'], ['me', 'Child'], ['cpu', 'Hedgy']]);
+    group('s-cpu', 'cpu', [['friendly', 'Friendly'], ['smart', 'Smart'], ['random', 'Random']]);
+    $('parent').hidden = false;
+  }
+  $('pdone').addEventListener('click', closeAdult);
+
+  var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (mode === 'play' || mode === 'celebrate' || mode === 'ending') render(); }, 120); });
+  Speaker.init(); renderDots();
+})();
+</script>
+</body>
+</html>

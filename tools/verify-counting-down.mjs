@@ -27,10 +27,16 @@ for (let r = 1; r <= 30; r++) {
 // the child's discoveries: from 7..10 the first player wins except 9; leave 3, 6, 9
 const startOk = [4, 5, 7, 8, 10].every((n) => wins(n)) && !wins(9) && !wins(6) && !wins(3);
 assert(startOk);
-assert.deepEqual([5, 4, 8, 7, 10].map(L.hintTake), [2, 1, 2, 1, 1]);   // leave 3, 3, 6, 6, 9
+assert.deepEqual([5, 4, 8, 7, 10].map(L.hintTake), [2, 1, 2, 1, 1]);   // leave 3, 3, 6, 6, 9   // leave 3, 3, 6, 6, 9
 
 // full-game simulation: smart never loses from a winning position; friendly opens sometimes; every pick is legal
 const rnd = (() => { let s = 11; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+// level-1 'gentle' style never takes the winning amount when it has a choice
+for (const n of [3, 4, 5, 7, 8, 10]) for (let t = 0; t < 300; t++) {
+  const pick = L.pickTake(n, 'gentle', rnd);
+  assert(L.legalTakes(n).includes(pick));
+  if (L.legalTakes(n).length === 2) assert(!L.isSafe(n - pick), `gentle played the winning take at ${n}`);
+}
 for (let n = 1; n <= 10; n++) for (const style of ['smart', 'friendly', 'random']) for (let t = 0; t < 300; t++) {
   const pick = L.pickTake(n, style, rnd);
   assert(L.legalTakes(n).includes(pick), `${style} illegal at ${n}`);

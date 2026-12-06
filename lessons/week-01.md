@@ -61,4 +61,5 @@ Row of **5**. Hold a cube over a spot and ask: "If I take this one, will I win? 
 First player wins with a row of any size: take the middle apple (odd row) or the middle two (even row), then copy the other player's move on the opposite side. It is a famous game, "Kayles" (bowling pins in a row). The app checks this by brute force: `node tools/verify-apple-picking.mjs`.
 
 ## Matching app
-`apple-picking.html`: pick apples against Hedgy the hedgehog. Hold the star dots for 2 seconds to reach the grown-up corner (a short sum keeps small fingers out): choose row size, who starts, and how clever Hedgy is. Level 1 starts with the squirrel friend (🐿️) showing which apples to pick.
+`apple-picking.html`: the first time level 1 starts, a short guided game shows how to play: meet Hedgy the hedgehog, win the 👑 by taking the last apple, take one apple, or two that touch. Tap 👀 on the first screen to watch it again. The text bar under the top buttons shows what is being said, with a picture; tap it to hear it again. You win the crown by taking the last apple.
+Hold the star dots for 2 seconds to reach the grown-up corner (a short sum keeps small fingers out): choose row size, who starts, and how clever Hedgy is. Level 1 Hedgy never plays the winning move on purpose.

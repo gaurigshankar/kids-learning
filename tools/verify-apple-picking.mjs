@@ -91,5 +91,10 @@ for (let n = 3; n <= 7; n++) {
   const rate = winsCt / 600;
   assert(rate > 0.15 && rate < 0.55, `friendly opener win-rate ${rate} for n=${n}`);
 }
+// level-1 'gentle' style never plays the winning move when it has a choice
+for (let n = 3; n <= 7; n++) for (let t = 0; t < 300; t++) {
+  const mv = L.pickMove(full(n), 'gentle', rnd);
+  assert(L.value(L.after(full(n), mv)) !== 0, `gentle played a winning move at n=${n}`);
+}
 assert(L.isPaired([true, false, true]) && !L.isPaired([true, true, false, true]));
 console.log(`OK: ${positions} positions, rows 1-12 first-player win, mirror strategy beats every line for rows 3-7 (${checks} checks)`);

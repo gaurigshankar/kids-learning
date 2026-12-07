@@ -6,7 +6,7 @@ Small, single-file HTML apps for learning math on an iPad. No build step, no dep
 - `place-value-blocks.html`: base-ten blocks with trading (10 ones = 1 ten), Build it and Read it challenges.
 - `missing-number-rods.html`: Cuisenaire-style workspace for balance problems like 5 + 4 = ? + 3. Build with rods, then pick the missing number.
 - `equal-groups.html` ("Share the Cookies"): kindergarten exercise. Give every animal friend the same number of cookies by tapping or dragging. Spoken prompts and counting, picture-only hints (tap Bobo the bear), 4 levels from 2 friends up to finding every way. Hold the home button (1.5 s) to leave.
-- `apple-picking.html` ("Pick the Last Apple"): kindergarten game, Week 1 of the home math club. Take 1 apple or 2 neighbours from a row; whoever takes the last one wins. Play against Hedgy the hedgehog; the squirrel gives picture hints toward the "make both sides match" strategy. Hold the star dots 2 s for the grown-up corner.
+- `apple-picking.html` ("Pick the Last Apple"): kindergarten game, Week 1 of the home math club. Take 1 apple or 2 neighbours from a row; whoever takes the last one wins. Play against Hedgy the hedgehog; Hedgy the hedgehog also gives the picture hints toward the "make both sides match" strategy. Hold the star dots 2 s for the grown-up corner.
 - `counting-down.html` ("Berry Countdown"): kindergarten game, Week 2 of the home math club. A pile of berries, take 1 or 2, last berry wins, against Hedgy the hedgehog. A number line shows where you are and reveals the safe spots (3, 6, 9) later on. Same grown-up corner as Pick the Last Apple.
 - `index.html`: simple home page linking to all six.
 

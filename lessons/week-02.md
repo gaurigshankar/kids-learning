@@ -69,5 +69,5 @@ Positions 3, 6, 9... are lost for the player about to move, because whatever the
 
 ## Matching app
 `counting-down.html`: the first time level 1 starts, a short guided game shows how to play: meet Hedgy the hedgehog, win the 👑 by taking the crown berry (always the last one), take one berry or two. Tap 👀 on the first screen to watch it again. The text bar under the top buttons shows what is being said, with a picture; tap it to hear it again.
-Berries sit in a pile with a number line underneath and two big buttons (take 1 / take 2). Safe-spot stars (3, 6, 9) show on the number line from level 3, or when the squirrel's second hint says "Leave three for Hedgy". Level 1 Hedgy never takes the winning amount on purpose, and the last move is always lit up ("One left! Take it!").
+Berries sit in a pile with a number line underneath and two big buttons (take 1 / take 2). Hedgy-basket spots 🧺 (3, 6, 9) show on the number line from level 3, or when Hedgy's second hint says "Leave three for Hedgy". Level 1 Hedgy never takes the winning amount on purpose, and the last move is always lit up ("One left! Take it!").
 Hold the star dots for 2 seconds to reach the grown-up corner: start count, who starts, Hedgy's style, and whether the stars show.

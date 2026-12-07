@@ -161,7 +161,7 @@ body {
   <button class="ibtn howbtn" id="how" aria-label="Show me how to play">👀</button>
 </div>
 <div class="overlay" id="levelend" hidden>
-  <div class="mascot">🤗</div>
+  <div class="mascot"><span class="hgm happy"></span></div>
   <div class="stars">⭐⭐⭐</div>
   <div class="stickers" id="stickers" aria-hidden="true"></div>
   <button class="bigplay" id="levelnext" aria-label="Next">▶</button>
@@ -204,7 +204,7 @@ body {
     var mouth = mood === 'happy' ? '<path d="M26 52 Q32 60 38 52 Z" fill="#c4584a" stroke="#26303b" stroke-width="1.6" stroke-linejoin="round"/>' : '<path d="M27 53 Q32 57.5 37 53" stroke="#26303b" stroke-width="2" fill="none" stroke-linecap="round"/>';
     return '<svg class="hg" viewBox="0 0 64 64" aria-hidden="true"><path d="M5 42 L8 24 L15 31 L17 14 L25 24 L32 9 L39 24 L47 14 L49 31 L56 24 L59 42 Z" fill="#5d3f27"/><ellipse cx="32" cy="43" rx="27" ry="18" fill="#7d5636"/><circle cx="16" cy="34" r="4.5" fill="#f1cfa4"/><circle cx="48" cy="34" r="4.5" fill="#f1cfa4"/><ellipse cx="32" cy="47" rx="18" ry="14.5" fill="#f1cfa4"/>' + eyes + '<circle cx="21" cy="49" r="3" fill="#f4a3a0" opacity=".7"/><circle cx="43" cy="49" r="3" fill="#f4a3a0" opacity=".7"/><ellipse cx="32" cy="48.5" rx="3.4" ry="2.6" fill="#26303b"/>' + mouth + '</svg>';
   }
-  function paintHedgy() { var l = document.querySelectorAll('.hgm'), i; for (i = 0; i < l.length; i++) l[i].innerHTML = hedgy(); }
+  function paintHedgy() { var l = document.querySelectorAll('.hgm'), i; for (i = 0; i < l.length; i++) l[i].innerHTML = hedgy(l[i].classList.contains('happy') ? 'happy' : ''); }
 
   /* LOGIC:BEGIN (pure game logic; tools/verify-apple-picking.mjs runs this exact block) */
   /* The game is Kayles on one row: take 1 apple or 2 neighbours, last apple wins.
@@ -524,7 +524,7 @@ body {
     f.style.fontSize = size + 'px'; f.style.left = a.left + 'px'; f.style.top = a.top + 'px'; f.style.width = a.width + 'px'; f.style.height = a.height + 'px';
     document.body.appendChild(f);
     var an = f.animate([{ transform: 'none' }, { transform: 'translate(' + (b.left + b.width / 2 - a.left - a.width / 2) + 'px,' + (b.top + b.height / 2 - a.top - a.height / 2) + 'px) scale(.5)' }], { duration: dur, easing: 'ease-in-out' });
-    an.onfinish = function () { f.remove(); };
+    an.onfinish = function () { f.remove(); }; setTimeout(function () { f.remove(); }, dur + 400);   /* safety: never leave a flying picture behind */
   }
   function flyGhost() { if (hintMv && cellEl(hintMv.i)) flyThing('🍎', $('bobo').getBoundingClientRect(), cellEl(hintMv.i).getBoundingClientRect(), 40, 900); }
   function flyToBasket(i, n, who) {

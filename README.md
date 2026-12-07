@@ -8,7 +8,8 @@ Small, single-file HTML apps for learning math on an iPad. No build step, no dep
 - `equal-groups.html` ("Share the Cookies"): kindergarten exercise. Give every animal friend the same number of cookies by tapping or dragging. Spoken prompts and counting, picture-only hints (tap Bobo the bear), 4 levels from 2 friends up to finding every way. Hold the home button (1.5 s) to leave.
 - `apple-picking.html` ("Pick the Last Apple"): kindergarten game, Week 1 of the home math club. Take 1 apple or 2 neighbours from a row; whoever takes the last one wins. Play against Hedgy the hedgehog; Hedgy the hedgehog also gives the picture hints toward the "make both sides match" strategy. Hold the star dots 2 s for the grown-up corner.
 - `counting-down.html` ("Berry Countdown"): kindergarten game, Week 2 of the home math club. A pile of berries, take 1 or 2, last berry wins, against Hedgy the hedgehog. A number line shows where you are and reveals the safe spots (3, 6, 9) later on. Same grown-up corner as Pick the Last Apple.
-- `index.html`: simple home page linking to all six.
+- `pattern-train.html` ("Pattern Train"): kindergarten game, Week 3 of the home math club. Hedgy drives a train whose wagons repeat a pattern; fill the empty wagons, fix a gap in the middle, then build your own. A finished train plays as a tune with the repeating parts shaded. Same grown-up corner and voice picker.
+- `index.html`: simple home page linking to all seven.
 
 ## Run locally
 
@@ -24,4 +25,4 @@ Agents and contributors: read `AGENTS.md`, then `DESIGN.md` (mandatory standard 
 
 ## Home math club
 
-`lessons/` has weekly parent-led lesson plans (25-30 min), `parent-guide/` has teaching moves, `discoveries/` has the "Things we discovered" journal template. Week 1 ([lesson](lessons/week-01.md)) pairs with `apple-picking.html`; Week 2 ([lesson](lessons/week-02.md)) with `counting-down.html`. Check the game logic with `node tools/verify-apple-picking.mjs` and `node tools/verify-counting-down.mjs`.
+`lessons/` has weekly parent-led lesson plans (25-30 min), `parent-guide/` has teaching moves, `discoveries/` has the "Things we discovered" journal template. Week 1 ([lesson](lessons/week-01.md)) pairs with `apple-picking.html`; Week 2 ([lesson](lessons/week-02.md)) with `counting-down.html`; Week 3 ([lesson](lessons/week-03.md), five short sessions) with `pattern-train.html`. Check the game logic with `node tools/verify-apple-picking.mjs`, `node tools/verify-counting-down.mjs` and `node tools/verify-patterns.mjs`.

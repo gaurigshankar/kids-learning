@@ -4,9 +4,9 @@
 
 ## 0. Scope and how to read this
 
-- **In scope:** `equal-groups.html` ("Share the Cookies") and every NEW exercise for children aged 4 to 6 (pre-readers, finger on iPad/iPhone, often unsupervised).
+- **In scope:** `equal-groups.html` ("Share the Cookies") and every NEW exercise for children aged 5 to 7 (kindergarten to early first grade; still treat as pre-readers: spoken + pictured, finger on iPad/iPhone, often unsupervised). The current learner is 5.5, so levels may stretch toward 7 (numerals to 20, larger boards) but never require reading.
 - **Out of scope (legacy):** `number-rods.html`, `place-value-blocks.html`, `missing-number-rods.html` are for older children. They are exempt from everything here except §13 (integration). Do not convert them unless asked.
-- **Structure:** Part A (§1-§9) are *invariants* for every kindergarten exercise. Part B (§10) is the *pattern* used by Equal Groups (distribute items into targets) and §11 says how to adapt for other exercise shapes. §12 holds the constants. §13-§16 are process.
+- **Structure:** Part A (§1-§9) are *invariants* for every kindergarten exercise. Part B (§10) is the *pattern* used by Equal Groups (distribute items into targets) and §11 says how to adapt for other exercise shapes. §12 holds the constants. §13-§17 are process and review lessons.
 - **Reference implementation:** `equal-groups.html`. Identifiers in backticks (`Speaker`, `layoutPile`, `move`, ...) are functions or constants in that file. Copy its patterns, **except** where §15 lists a deviation. The rationale comes from the usability review that produced PR #6 (rewrite of Equal Groups).
 - **Verification honesty:** do NOT tick a checklist item you did not execute. If you cannot run a browser or a device, say so in the PR (§14).
 
@@ -146,7 +146,7 @@ The invariants in Part A still apply. Adapt as follows:
 - **Sequence / path tasks** (number-line hops, patterns): one item or character moves step by step; each step is spoken; "stuck" is handled with the same three hint levels pointing at the next valid step.
 - **Sorting tasks:** like distribute, with target = category; the uneven rule becomes "items in the wrong group wobble gently" with no red.
 - **Teach the game before the game** (turn-taking games): the first play of level 1 opens with a short guided game where the app plays both sides (meet the opponent, the goal, one scripted move each, then the child makes the last move). The 👀 button on the cover and level-end screens replays it. It runs every time level 1 starts (nothing extra is saved). The goal is always drawn (👑 on the last apple or berry), never only spoken. The opponent's turn is narrated ("Hedgy takes two.") and shown (💭, dimmed board), and tapping meanwhile wobbles the opponent. Level 1 opponents use the "gentle" style (never the winning move when avoidable).
-- **Turn-taking games** (`apple-picking.html`): the one transition is `take(i, n, who)`; tap selects an apple, a second tap on a neighbour makes it two, and the selection commits itself after a short pause with no visible countdown (no confirm button; tap again to undo; one tap never takes two). Every finished round is celebrated (chime, confetti, a sticker for the end screen) whoever got the crown. The restart button needs two taps (it pulses after the first). The round pauses when the tab is hidden and the grown-up corner resumes it exactly where it was. The helper, opponent and cover are all Hedgy the hedgehog. There is no drag. Finishing a game earns the star dot whether or not the child won; the computer defaults to a "friendly" style that misses the winning move about two times in three. Apples are the one natural-red object; no feedback is ever red. Row length shrinks on narrow screens so apples stay 48 px or larger. A grown-up corner (hold the star dots 2 s, answer a two-digit multiplication) holds row size, who starts and computer style for the current visit only; the level is still the only thing saved (`ap_v1`).
+- **Turn-taking games** (`apple-picking.html`): the one transition is `take(i, n, who)`; tap selects an apple, a second tap on a neighbour makes it two, and the selection commits itself after a short pause with no visible countdown (no confirm button; tap again to undo; one tap never takes two). Every finished round is celebrated (chime, confetti, a sticker for the end screen) whoever got the crown. The restart button needs two taps (it pulses after the first). The round pauses when the tab is hidden and the grown-up corner resumes it exactly where it was. The helper, opponent and cover are all Hedgy the hedgehog. Hedgy is one inline SVG (`hedgy(mood)`), not an emoji, so it looks identical on every device. From level 3 the child picks the row length from three pictured choices (all fair games). Berry Countdown shows a token that hops along the number line, and in wide landscape the take buttons become a right-hand tray. There is no drag. Finishing a game earns the star dot whether or not the child won; the computer defaults to a "friendly" style that misses the winning move about two times in three. Apples are the one natural-red object; no feedback is ever red. Row length shrinks on narrow screens so apples stay 48 px or larger. A grown-up corner (hold the star dots 2 s, answer a two-digit multiplication) holds row size, who starts and computer style for the current visit only; the level is still the only thing saved (`ap_v1`).
 - In every case define the single state transition, an auto-completion rule, and positive "not yet" states in the plan (§2). Replace "pile empty" in the completion rule with the activity's own condition.
 
 ---
@@ -201,6 +201,43 @@ Not built: parent area, stickers (if added: collection-only, nothing lost), left
 
 Reference notes (fix when touching the file, do not copy blindly): `render()` rebuilds `innerHTML` each time (stable pile cells hide most flicker; keyed updates would be better); `REDUCED` is read once at load; a few off-palette literals (`#136b2c`, `#fff3d1`, `rgba(30,91,216,.3)`); placed items are 8 px apart which is the minimum gap; portrait `layoutPile` and the slot floors can still force a layout taller than the screen on very small phones, in which case reduce the item count rather than the floors.
 
+## 17. Lessons from independent reviews (apply to every new exercise)
+
+Weeks 1-2 were reviewed by an Opus design review and two Codex reviews (high reasoning), then re-tested by the parent. These are the generalized rules. They are MUSTs for new exercises; a PR that breaks one MUST say why in §15.
+
+**Teach and understand**
+- **Teach the game first.** Level 1 opens with a short scripted demo (the app plays both sides, the child finishes the last move). The first child action must be possible within about 15 seconds, and early taps get a visible response, never silence.
+- **The goal is always on screen as a picture** (for example `👑 = last 🍓`), not only spoken once. Say the goal and the rule in different lines, each 8 words or fewer, each with a picture.
+- **A hidden power must be shown.** If a move has options (take one OR add a neighbour for two), say and picture the option the first few times (`say` with a pictured caption) and give the pending choice a visible, pulsing affordance and enough time (2.4 s at levels 1-2). One tap never takes two.
+- **Name one strategy per week** in child words (for example "Make matching sides"), and say it in the wrap-up. Teaching moves ("predict then test") are not strategies.
+- Stateful helpers must not sound like script fragments: use first-person short actions ("I take two.").
+
+**Voice**
+- Never use a robotic voice (`espeak`, `mbrola`, `festival`, `pico`, `compact`, novelty macOS voices), not even as a last resort; with no good voice the game runs on captions and sounds. Rate 0.9, pitch 1.15 on every platform. The grown-up corner shows the installed voices with a tap-to-listen button and a "captions + sounds only" choice (this visit only). Never claim a voice is child-like from its name; the parent must hear it.
+- The caption (picture + text) stays visible until the next line replaces it; keep it keyboard-activatable.
+- A replay control (🔊, caption, helper) MUST NOT cancel a scripted tutorial step: while the demo plays it only wobbles the helper.
+
+**Feeling**
+- **Celebrate every finished round** (chime, confetti, a collection sticker) whoever got the crown. Collection-only rewards: nothing is ever lost, no streaks, no timers, no dates, no attendance. Persistence is the level reached only.
+- **One consistent mascot**, drawn as one inline SVG (not an emoji) so it looks the same on every device; it is the guide, the opponent and the reward character.
+- **No countdown of any kind** for the child (no draining bar). Give calm time instead.
+- Distinct short Web Audio motifs per event (one piece, a pair, the opponent's turn, finishing); sounds are optional and quiet.
+- Give agency from level 3: pictured choices where every option is a fair game.
+
+**Safety and control**
+- **Hold-to-exit home (1.5 s)** stays, but a quick tap MUST show how: the button fills and a `👆 ⏳` hint appears for 1.8 s, so a parent who just clicks knows what to do. Restart needs two taps (the button pulses after the first). The grown-up gate is a two-digit multiplication; closing it resumes the exact paused round. The round pauses when the tab is hidden.
+
+**Layout**
+- Size the piece itself to the 48 px floor and re-fit on resize; show fewer pieces on narrow screens rather than overflow. Provide a wide-landscape layout where controls become a side tray so the playing area keeps the full height.
+
+**Content and curriculum**
+- Strategy games ship with a pure-logic block and a brute-force verifier (`tools/`). Picture puzzles ship with fixed answer keys, plausible distractors and a content review of ambiguous pictures; a solver alone does not validate a picture bank.
+- Math Kangaroo practice is original, picture-based multiple choice with spoken support that fades, no timers inside the games, no copied figures or wording. Open-ended talk (explaining, inventing) stays outside automated completion; no voice recognition.
+- Sessions are 10-15 minutes, five a week: play, guided variant, predict then test, retrieval in a new representation, child explains or invents.
+
+**Process**
+- Before shipping an exercise, run an independent review (Codex at high reasoning effort, or an Opus design review) and list each finding with its disposition (fixed / deferred with reason / rejected with reason) in the PR. Treat the parent's real-iPad notes as the final gate before the next exercise.
+
 ## 16. Acceptance checklist
 
 Run before shipping. Every applicable box MUST be true and executed.
@@ -234,6 +271,9 @@ Run before shipping. Every applicable box MUST be true and executed.
 
 **Repo**
 - [ ] Single self-contained file; `index.html` button starts with an emoji; same name everywhere; legacy `.topnav` links; README line and count; branch + PR; §14 script executed (or the PR says what was not).
+
+**Review lessons (§17)**
+- [ ] §17 rules checked: goal visible as a picture, hidden options shown, no robotic voice, replays cannot cancel the demo, every round celebrated, one SVG mascot, no countdown, home tap hint, independent review findings listed in the PR.
 
 **The real test**
 - [ ] A 5-year-old who has never seen it completes level 1 within 60 seconds, with no adult speech, **without any L3 demo**, and never meets a red or "wrong" element. If you cannot test with a child, say so in the PR and have the user run this test before merging.

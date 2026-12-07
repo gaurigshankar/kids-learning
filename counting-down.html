@@ -35,11 +35,18 @@ body {
 .ibtn:active { transform: scale(.92); }
 #home::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(30,91,216,.3); }
 #home.holding::after { height: 100%; transition: height 1.5s linear; }
+#home.nudge { border-color: var(--gold-dark); }
+#home.nudge::after { height: 100%; transition: height 1.5s linear; }
+#homehint { position: fixed; z-index: 130; padding: 4px 12px; border-radius: 16px; background: var(--panel); border: 3px solid var(--gold-dark); font-size: 26px; line-height: 1.1; pointer-events: none; }
+#homehint[hidden] { display: none; }
 #dots { flex: 1; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 30px; min-height: var(--btn); }
 #dots span { filter: grayscale(1); opacity: .35; transition: all .3s; }
 #dots span.on { filter: none; opacity: 1; transform: scale(1.15); }
 #bobo { width: 72px; height: 72px; font-size: 48px; border-color: var(--gold); background: #fff3d1; animation: bounce 8s infinite; }
 #bobo.cheer { animation: jump .5s 2; }
+.hgm { display: inline-block; width: 1em; height: 1em; line-height: 0; vertical-align: middle; }
+.hg { display: block; width: 100%; height: 100%; }
+.tok { position: absolute; top: -34px; left: 50%; margin-left: -15px; width: 30px; height: 30px; font-size: 26px; line-height: 30px; text-align: center; pointer-events: none; z-index: 4; }
 :focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
 
 /* caption: the spoken line, written and pictured, tap to hear it again */
@@ -134,6 +141,13 @@ body {
   .take { min-height: 68px; } .take .pics { font-size: 28px; } #line { min-height: 52px; } .pad { height: 42px; }
 }
 @media (min-width: 700px) { :root { --btn: 64px; } }
+/* wide landscape: the two take buttons become a tray on the right, so berries and number line get the full height */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 501px) {
+  #app { grid-template-columns: minmax(0, 1fr) 240px; grid-template-rows: auto auto 1fr auto; grid-template-areas: "top top" "cap cap" "heap bar" "line bar"; }
+  #bar { flex-direction: column; }
+  .chip { width: auto; height: 64px; }
+  .take { min-height: 120px; }
+}
 </style>
 </head>
 <body>
@@ -143,7 +157,7 @@ body {
     <div id="dots" role="img" aria-label="0 of 3 stars"><span>⭐</span><span>⭐</span><span>⭐</span></div>
     <button class="ibtn" id="say" aria-label="Say it again">🔊</button>
     <button class="ibtn" id="again" aria-label="Start this one again">🔄</button>
-    <button class="ibtn" id="bobo" aria-label="Help">🦔</button>
+    <button class="ibtn" id="bobo" aria-label="Help"><span class="hgm"></span></button>
   </div>
   <div id="cap" role="button" tabindex="0" aria-label="Say it again"><span id="cpic"></span><span id="ctxt"></span><span aria-hidden="true">🔊</span></div>
   <div id="heap"><div id="berries" role="img" aria-label="Berries"></div></div>
@@ -152,12 +166,12 @@ body {
     <div class="chip" id="cme">🧒</div>
     <button class="take" id="t1" aria-label="Take one berry"><span class="pics">🍓</span><span class="num">1</span></button>
     <button class="take" id="t2" aria-label="Take two berries"><span class="pics">🍓🍓</span><span class="num">2</span></button>
-    <div class="chip" id="ccpu">🦔<span class="bubble">💭</span></div>
+    <div class="chip" id="ccpu"><span class="hgm"></span><span class="bubble">💭</span></div>
   </div>
 </div>
 
 <div class="overlay" id="cover">
-  <div class="mascot">🦔🍓</div>
+  <div class="mascot"><span class="hgm"></span>🍓</div>
   <button class="bigplay" id="play" aria-label="Play">▶</button>
   <button class="ibtn howbtn" id="how" aria-label="Show me how to play">👀</button>
 </div>
@@ -184,13 +198,25 @@ body {
   <button class="opt" id="pdone">Done</button>
 </div>
 <div id="ghost" hidden aria-hidden="true">👆</div>
+<div id="homehint" hidden aria-hidden="true">👆 ⏳</div>
 <div class="sr" id="live" aria-live="polite"></div>
 
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', function (e) { REDUCED = e.matches; }); } catch (e) {}
   var WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+
+  /* Hedgy: one hand-drawn inline SVG used everywhere (no emoji hedgehog, so it looks the same on every device) */
+  function hedgy(mood) {
+    var eyes = mood === 'happy'
+      ? '<path d="M23 43 Q26 39.5 29 43 M35 43 Q38 39.5 41 43" stroke="#26303b" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
+      : '<circle cx="26" cy="43" r="2.8" fill="#26303b"/><circle cx="38" cy="43" r="2.8" fill="#26303b"/><circle cx="27" cy="42" r="0.9" fill="#fff"/><circle cx="39" cy="42" r="0.9" fill="#fff"/>';
+    var mouth = mood === 'happy' ? '<path d="M26 52 Q32 60 38 52 Z" fill="#c4584a" stroke="#26303b" stroke-width="1.6" stroke-linejoin="round"/>' : '<path d="M27 53 Q32 57.5 37 53" stroke="#26303b" stroke-width="2" fill="none" stroke-linecap="round"/>';
+    return '<svg class="hg" viewBox="0 0 64 64" aria-hidden="true"><path d="M5 42 L8 24 L15 31 L17 14 L25 24 L32 9 L39 24 L47 14 L49 31 L56 24 L59 42 Z" fill="#5d3f27"/><ellipse cx="32" cy="43" rx="27" ry="18" fill="#7d5636"/><circle cx="16" cy="34" r="4.5" fill="#f1cfa4"/><circle cx="48" cy="34" r="4.5" fill="#f1cfa4"/><ellipse cx="32" cy="47" rx="18" ry="14.5" fill="#f1cfa4"/>' + eyes + '<circle cx="21" cy="49" r="3" fill="#f4a3a0" opacity=".7"/><circle cx="43" cy="49" r="3" fill="#f4a3a0" opacity=".7"/><ellipse cx="32" cy="48.5" rx="3.4" ry="2.6" fill="#26303b"/>' + mouth + '</svg>';
+  }
+  function paintHedgy() { var l = document.querySelectorAll('.hgm'), i; for (i = 0; i < l.length; i++) l[i].innerHTML = hedgy(); }
 
   /* LOGIC:BEGIN (pure game logic; tools/verify-counting-down.mjs runs this exact block) */
   /* Take 1 or 2 berries; whoever takes the last one wins.
@@ -390,7 +416,7 @@ body {
     clearAll(); var g = tutGen; tut = 1;
     $('cover').hidden = true; $('levelend').hidden = true;
     rounds = LEVELS[level]; ri = 0; done = [false, false, false];
-    startN = 4; rest = 4; cpuPick = 0; turn = 'me'; mode = 'play'; hintLevel = 0; crownOwner = null;
+    startN = 4; rest = 4; cpuPick = 0; turn = 'me'; mode = 'play'; hintLevel = 0; crownOwner = null; lastWho = null;
     render();
     function ok() { return g === tutGen && tut === 1; }
     function later(ms, f) { setTimeout(function () { if (ok()) f(); }, ms); }
@@ -467,7 +493,7 @@ body {
   function take(n, who) {
     if (mode !== 'play' || turn !== who || legalTakes(rest).indexOf(n) < 0) return;
     clearTimers(); clearTimeout(cpuT2); cpuPick = 0;
-    fly(n, who); rest -= n; (who === 'me' ? (n === 2 ? Sfx.two : Sfx.one) : Sfx.pop)();
+    lastWho = who; fly(n, who); rest -= n; (who === 'me' ? (n === 2 ? Sfx.two : Sfx.one) : Sfx.pop)();
     if (who === 'me') hintLevel = hintLevel > 2 ? 0 : Math.max(0, hintLevel - 1);
     if (rest === 0) { flyCrown(who); crownOwner = who; mode = 'ending'; render(); endT = setTimeout(function () { finish(who); }, GRACE_MS); return; }
     turn = who === 'me' ? 'cpu' : 'me';
@@ -498,7 +524,7 @@ body {
     var b = $('bobo');
     if (who === 'me') {
       Sfx.chime(); confetti(); Speaker.tell(COPY.youWin, null, '👑');
-      b.textContent = '🤗'; b.classList.add('cheer'); setTimeout(function () { b.textContent = '🦔'; b.classList.remove('cheer'); }, 1200);
+      b.firstChild.innerHTML = hedgy('happy'); b.classList.add('cheer'); setTimeout(function () { b.firstChild.innerHTML = hedgy(); b.classList.remove('cheer'); }, 1200);
       $('cme').classList.add('cheer');
     } else { Sfx.chime(); confetti(); Speaker.tell(COPY.theyWin, null, '🦔👑'); $('ccpu').classList.add('cheer'); $('cme').classList.add('cheer'); }
     nextT = setTimeout(function () {
@@ -552,8 +578,9 @@ body {
     }
     box.setAttribute('aria-label', rest + ' berries left');
   }
+  var lastWho = null;
   function renderLine() {
-    var box = $('line'); box.innerHTML = '';
+    var box = $('line'), oldTok = box.querySelector('.tok'), oldR = oldTok ? oldTok.getBoundingClientRect() : null; box.innerHTML = '';
     var safe = showSafe(), aim = (mode === 'play' && turn === 'me' && hintLevel >= 2 && level >= 2) ? rest - hintTake(rest) : -1;
     for (var k = 0; k <= startN; k++) {
       var p = el('div', 'pad', k === 0 ? '👑' : String(k));
@@ -562,7 +589,13 @@ body {
       if (k === rest) p.classList.add('here');
       if (safe && k > 0 && k % 3 === 0 && k !== rest) p.classList.add('safe');
       if (k === aim) p.classList.add('aim');
+      if (k === rest) { var tk = el('div', 'tok'); if (lastWho === 'cpu') tk.innerHTML = hedgy(); else tk.textContent = lastWho === 'me' ? '🧒' : '🍓'; p.appendChild(tk); }
       box.appendChild(p);
+    }
+    var nt = box.querySelector('.tok');
+    if (oldR && nt && !REDUCED) {                       /* the token hops from the old number to the new one */
+      var nr = nt.getBoundingClientRect(), dx = oldR.left - nr.left, dy = oldR.top - nr.top;
+      if (Math.abs(dx) > 1) nt.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'translate(' + dx / 2 + 'px,' + (dy - 26) + 'px)' }, { transform: 'none' }], { duration: 520, easing: 'ease-in-out' });
     }
   }
   function renderBar() {
@@ -608,10 +641,19 @@ body {
 
   /* ---------- buttons ---------- */
   var home = $('home'), holdT = null;
-  function holdStart() { home.classList.add('holding'); clearTimeout(holdT); holdT = setTimeout(function () { location.href = 'index.html'; }, HOLD_MS); }
+  var tapAt = 0, nudgeT = null;
+  function holdStart() { tapAt = Date.now(); home.classList.add('holding'); clearTimeout(holdT); holdT = setTimeout(function () { location.href = 'index.html'; }, HOLD_MS); }
   function holdEnd() { home.classList.remove('holding'); clearTimeout(holdT); }
+  /* a quick tap does nothing on purpose (children), but it shows how to leave: the button fills while a hand + timer shows "keep holding" */
+  function nudgeHome() {
+    var r = home.getBoundingClientRect(), h = $('homehint');
+    h.style.left = r.left + 'px'; h.style.top = (r.bottom + 6) + 'px'; h.hidden = false;
+    home.classList.add('nudge'); clearTimeout(nudgeT);
+    nudgeT = setTimeout(function () { home.classList.remove('nudge'); h.hidden = true; }, HOLD_MS + 300);
+  }
   home.addEventListener('pointerdown', holdStart);
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { home.addEventListener(ev, holdEnd); });
+  home.addEventListener('pointerup', function () { var quick = Date.now() - tapAt < 450; holdEnd(); if (quick) nudgeHome(); });
+  ['pointerleave', 'pointercancel'].forEach(function (ev) { home.addEventListener(ev, holdEnd); });
   home.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); location.href = 'index.html'; } });
   $('bobo').addEventListener('click', boboTap);
   $('say').addEventListener('click', sayAgain);
@@ -683,7 +725,7 @@ body {
   $('pdone').addEventListener('click', closeAdult);
 
   var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (mode === 'play' || mode === 'celebrate' || mode === 'ending') render(); }, 120); });
-  Speaker.init(); renderDots();
+  Speaker.init(); paintHedgy(); renderDots();
 })();
 </script>
 </body>

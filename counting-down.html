@@ -35,6 +35,10 @@ body {
 .ibtn:active { transform: scale(.92); }
 #home::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(30,91,216,.3); }
 #home.holding::after { height: 100%; transition: height 1.5s linear; }
+#home.nudge { border-color: var(--gold-dark); }
+#home.nudge::after { height: 100%; transition: height 1.5s linear; }
+#homehint { position: fixed; z-index: 130; padding: 4px 12px; border-radius: 16px; background: var(--panel); border: 3px solid var(--gold-dark); font-size: 26px; line-height: 1.1; pointer-events: none; }
+#homehint[hidden] { display: none; }
 #dots { flex: 1; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 30px; min-height: var(--btn); }
 #dots span { filter: grayscale(1); opacity: .35; transition: all .3s; }
 #dots span.on { filter: none; opacity: 1; transform: scale(1.15); }
@@ -194,6 +198,7 @@ body {
   <button class="opt" id="pdone">Done</button>
 </div>
 <div id="ghost" hidden aria-hidden="true">👆</div>
+<div id="homehint" hidden aria-hidden="true">👆 ⏳</div>
 <div class="sr" id="live" aria-live="polite"></div>
 
 <script>
@@ -636,10 +641,19 @@ body {
 
   /* ---------- buttons ---------- */
   var home = $('home'), holdT = null;
-  function holdStart() { home.classList.add('holding'); clearTimeout(holdT); holdT = setTimeout(function () { location.href = 'index.html'; }, HOLD_MS); }
+  var tapAt = 0, nudgeT = null;
+  function holdStart() { tapAt = Date.now(); home.classList.add('holding'); clearTimeout(holdT); holdT = setTimeout(function () { location.href = 'index.html'; }, HOLD_MS); }
   function holdEnd() { home.classList.remove('holding'); clearTimeout(holdT); }
+  /* a quick tap does nothing on purpose (children), but it shows how to leave: the button fills while a hand + timer shows "keep holding" */
+  function nudgeHome() {
+    var r = home.getBoundingClientRect(), h = $('homehint');
+    h.style.left = r.left + 'px'; h.style.top = (r.bottom + 6) + 'px'; h.hidden = false;
+    home.classList.add('nudge'); clearTimeout(nudgeT);
+    nudgeT = setTimeout(function () { home.classList.remove('nudge'); h.hidden = true; }, HOLD_MS + 300);
+  }
   home.addEventListener('pointerdown', holdStart);
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { home.addEventListener(ev, holdEnd); });
+  home.addEventListener('pointerup', function () { var quick = Date.now() - tapAt < 450; holdEnd(); if (quick) nudgeHome(); });
+  ['pointerleave', 'pointercancel'].forEach(function (ev) { home.addEventListener(ev, holdEnd); });
   home.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); location.href = 'index.html'; } });
   $('bobo').addEventListener('click', boboTap);
   $('say').addEventListener('click', sayAgain);

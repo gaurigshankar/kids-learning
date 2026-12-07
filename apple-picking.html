@@ -41,6 +41,8 @@ body {
 #bobo { width: 72px; height: 72px; font-size: 48px; border-color: var(--gold); background: #fff3d1; animation: bounce 8s infinite; }
 #bobo.cheer { animation: jump .5s 2; }
 .ibtn.armed { border-color: var(--gold-dark); animation: pulse .6s infinite; }
+.hgm { display: inline-block; width: 1em; height: 1em; line-height: 0; vertical-align: middle; }
+.hg { display: block; width: 100%; height: 100%; }
 :focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
 
 /* caption: the spoken line, written and pictured, tap to hear it again */
@@ -95,6 +97,9 @@ body {
 .bigplay:active { transform: translateY(6px); box-shadow: 0 4px 0 #136b2c; }
 .overlay .mascot { font-size: 96px; line-height: 1; }
 .overlay .stars { font-size: 64px; letter-spacing: 6px; }
+.rowopts { display: grid; gap: 14px; justify-items: center; }
+.rowopt { min-width: 220px; min-height: 76px; padding: 6px 18px; border-radius: 26px; border: 4px solid var(--line); background: var(--panel); font-size: 34px; line-height: 1; cursor: pointer; display: flex; gap: 2px; justify-content: center; }
+.rowopt:active { transform: scale(.95); }
 .overlay .stickers { font-size: 40px; max-width: 90vw; word-spacing: 6px; }
 .confetti { position: fixed; top: -40px; z-index: 150; pointer-events: none; font-size: 32px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -135,18 +140,18 @@ body {
     <div id="dots" role="img" aria-label="0 of 3 stars"><span>⭐</span><span>⭐</span><span>⭐</span></div>
     <button class="ibtn" id="say" aria-label="Say it again">🔊</button>
     <button class="ibtn" id="again" aria-label="Start this one again">🔄</button>
-    <button class="ibtn" id="bobo" aria-label="Help">🦔</button>
+    <button class="ibtn" id="bobo" aria-label="Help"><span class="hgm"></span></button>
   </div>
   <div id="cap" role="button" tabindex="0" aria-label="Say it again"><span id="cpic"></span><span id="ctxt"></span><span aria-hidden="true">🔊</span></div>
   <div id="orchard"><div id="row" role="group" aria-label="Apples"></div></div>
   <div id="bar">
     <div class="basket" id="bme"><div class="who">🧒</div><div class="got" id="gme"></div></div>
-    <div class="basket" id="bcpu"><div class="who">🦔</div><div class="got" id="gcpu"></div><div class="bubble" id="bub">💭</div></div>
+    <div class="basket" id="bcpu"><div class="who"><span class="hgm"></span></div><div class="got" id="gcpu"></div><div class="bubble" id="bub">💭</div></div>
   </div>
 </div>
 
 <div class="overlay" id="cover">
-  <div class="mascot">🦔🍎</div>
+  <div class="mascot"><span class="hgm"></span>🍎</div>
   <button class="bigplay" id="play" aria-label="Play">▶</button>
   <button class="ibtn howbtn" id="how" aria-label="Show me how to play">👀</button>
 </div>
@@ -156,6 +161,10 @@ body {
   <div class="stickers" id="stickers" aria-hidden="true"></div>
   <button class="bigplay" id="levelnext" aria-label="Next">▶</button>
   <button class="ibtn howbtn" id="how2" aria-label="Show me how to play">👀</button>
+</div>
+<div class="overlay" id="pickrow" hidden>
+  <div class="mascot"><span class="hgm"></span></div>
+  <div class="rowopts" id="rowopts"></div>
 </div>
 <div class="overlay adult" id="gate" hidden role="dialog" aria-label="Grown-ups only">
   <h2>Grown-ups only</h2>
@@ -178,7 +187,18 @@ body {
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', function (e) { REDUCED = e.matches; }); } catch (e) {}
   var WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+
+  /* Hedgy: one hand-drawn inline SVG used everywhere (no emoji hedgehog, so it looks the same on every device) */
+  function hedgy(mood) {
+    var eyes = mood === 'happy'
+      ? '<path d="M23 43 Q26 39.5 29 43 M35 43 Q38 39.5 41 43" stroke="#26303b" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
+      : '<circle cx="26" cy="43" r="2.8" fill="#26303b"/><circle cx="38" cy="43" r="2.8" fill="#26303b"/><circle cx="27" cy="42" r="0.9" fill="#fff"/><circle cx="39" cy="42" r="0.9" fill="#fff"/>';
+    var mouth = mood === 'happy' ? '<path d="M26 52 Q32 60 38 52 Z" fill="#c4584a" stroke="#26303b" stroke-width="1.6" stroke-linejoin="round"/>' : '<path d="M27 53 Q32 57.5 37 53" stroke="#26303b" stroke-width="2" fill="none" stroke-linecap="round"/>';
+    return '<svg class="hg" viewBox="0 0 64 64" aria-hidden="true"><path d="M5 42 L8 24 L15 31 L17 14 L25 24 L32 9 L39 24 L47 14 L49 31 L56 24 L59 42 Z" fill="#5d3f27"/><ellipse cx="32" cy="43" rx="27" ry="18" fill="#7d5636"/><circle cx="16" cy="34" r="4.5" fill="#f1cfa4"/><circle cx="48" cy="34" r="4.5" fill="#f1cfa4"/><ellipse cx="32" cy="47" rx="18" ry="14.5" fill="#f1cfa4"/>' + eyes + '<circle cx="21" cy="49" r="3" fill="#f4a3a0" opacity=".7"/><circle cx="43" cy="49" r="3" fill="#f4a3a0" opacity=".7"/><ellipse cx="32" cy="48.5" rx="3.4" ry="2.6" fill="#26303b"/>' + mouth + '</svg>';
+  }
+  function paintHedgy() { var l = document.querySelectorAll('.hgm'), i; for (i = 0; i < l.length; i++) l[i].innerHTML = hedgy(); }
 
   /* LOGIC:BEGIN (pure game logic; tools/verify-apple-picking.mjs runs this exact block) */
   /* The game is Kayles on one row: take 1 apple or 2 neighbours, last apple wins.
@@ -249,6 +269,7 @@ body {
     two: '…or two that touch.',
     rule: 'Take one apple, or two that touch.',
     yours: 'Your turn!',
+    pickRow: 'Pick a row!',
     theirs: 'Hedgy goes first. Watch!',
     match: 'Matching apple patches!',
     tapOne: 'Tap this apple.',
@@ -398,11 +419,28 @@ body {
   function startLevel(noTut) {
     $('cover').hidden = true; $('levelend').hidden = true;
     if (level === 1 && !noTut) { startTutorial(); return; }
-    rows = LEVELS[level].rows; ri = 0; done = [false, false, false]; startRound(true);
+    rows = LEVELS[level].rows; ri = 0; done = [false, false, false]; beginRound(true);
+  }
+  /* levels 3-4: the child picks how long the row is (3 pictured choices, every one is a fair game) */
+  var chosenN = 0;
+  function beginRound(speak) {
+    if (level < 3 || ov.n) { chosenN = 0; startRound(speak); return; }
+    clearAll(); mode = 'pick'; chosenN = 0;
+    var base = rows[ri], opts = [], box = $('rowopts'); box.innerHTML = '';
+    [base - 1, base, base + 1].forEach(function (n) { n = Math.max(3, Math.min(7, effN(n))); if (opts.indexOf(n) < 0) opts.push(n); });
+    opts.sort(function (a, b) { return a - b; });
+    opts.forEach(function (n) {
+      var bt = el('button', 'rowopt', ''); bt.setAttribute('aria-label', n + ' apples');
+      for (var k = 0; k < n; k++) bt.appendChild(el('span', '', '🍎'));
+      bt.addEventListener('click', function () { $('pickrow').hidden = true; chosenN = n; startRound(true); });
+      box.appendChild(bt);
+    });
+    $('pickrow').hidden = false; renderDots();
+    Speaker.tell(COPY.pickRow, null, '🍎🍎🍎');
   }
   function startRound(speak) {
     clearAll();
-    N = effN(rows[ri]); row = []; for (var i = 0; i < N; i++) row.push(true);
+    N = effN(chosenN || rows[ri]); row = []; for (var i = 0; i < N; i++) row.push(true);
     taken = { me: 0, cpu: 0 }; sel = []; cpuSel = []; crownOwner = null;
     var first = ov.first === 'auto' ? LEVELS[level].first : ov.first;
     turn = first; mode = 'play';
@@ -545,7 +583,7 @@ body {
     var b = $('bobo');
     if (who === 'me') {
       Sfx.chime(); confetti(); Speaker.tell(COPY.youWin, null, '👑');
-      b.textContent = '🤗'; b.classList.add('cheer'); setTimeout(function () { b.textContent = '🦔'; b.classList.remove('cheer'); }, 1200);
+      b.firstChild.innerHTML = hedgy('happy'); b.classList.add('cheer'); setTimeout(function () { b.firstChild.innerHTML = hedgy(); b.classList.remove('cheer'); }, 1200);
       $('bme').classList.add('cheer');
     } else {
       Sfx.chime(); confetti(); Speaker.tell(COPY.theyWin, null, '🦔👑'); $('bcpu').classList.add('cheer'); $('bme').classList.add('cheer');
@@ -553,7 +591,7 @@ body {
     nextT = setTimeout(function () {
       if (mode !== 'celebrate') return;
       if (wasTut) { startLevel(true); return; }
-      ri++; if (ri >= 3) levelDone(); else startRound(true);
+      ri++; if (ri >= 3) levelDone(); else beginRound(true);
     }, 3200);
   }
   var STICK = ['🌳', '🐝', '🦋', '🌻', '🐞', '🍄', '🐦', '🌈', '🐇'], got = [];
@@ -741,7 +779,7 @@ body {
   $('pdone').addEventListener('click', closeAdult);
 
   var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (mode === 'play' || mode === 'celebrate' || mode === 'ending') render(); }, 120); });
-  Speaker.init(); renderDots();
+  Speaker.init(); paintHedgy(); renderDots();
 })();
 </script>
 </body>

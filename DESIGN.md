@@ -195,7 +195,7 @@ The invariants in Part A still apply. Adapt as follows:
 
 ## 15. Known gaps / reference deviations
 
-**Planned deviations (turn-taking games):** (1) a **caption bubble** under the top bar shows the spoken line as a picture plus text (tap to hear it again). This breaks §1.4 on purpose: the words are for the grown-up and for children starting to read; the pictures carry the meaning. (2) Level 1 idle hints come at 6/12/20 s instead of §12's 8/16/30 s. (3) `Speaker` is a stricter version of §7: every line gets a generation number, callbacks from replaced lines are ignored, instructions (`tell`) are never cut off by passing comments (`say`), and a failed speech engine falls back to silent timing. Copy this version into new games. (4) The caption stays visible until the next line replaces it (no fade), so a child who missed the voice can still see the picture.
+**Planned deviations (turn-taking games):** (1) a **caption bubble** under the top bar shows the spoken line as a picture plus text (tap to hear it again). This breaks §1.4 on purpose: the words are for the grown-up and for children starting to read; the pictures carry the meaning. (2) Level 1 idle hints come at 6/12/20 s instead of §12's 8/16/30 s. (3) `Speaker` is a stricter version of §7: every line gets a generation number, callbacks from replaced lines are ignored, instructions (`tell`) are never cut off by passing comments (`say`), and a failed speech engine falls back to silent timing. Copy this version into new games. (4) The caption stays visible until the next line replaces it (no fade), so a child who missed the voice can still see the picture. (5) Secret Hoop draws small things at about half the size of big ones, below the 48 px item floor (the size difference is the content; tap targets stay full size).
 
 Not built: parent area, stickers (if added: collection-only, nothing lost), leftovers level, a picture speech bubble on the mascot, an automated browser test, keyboard operation of pile/placed items, dark mode (a light theme is acceptable here), Home Screen/offline support.
 
@@ -246,6 +246,14 @@ Weeks 1-2 were reviewed by an Opus design review and two Codex reviews (high rea
 - The question mark in goal pills and captions is plain text (`?`), never the red `❓` emoji.
 - A demo (hint level 3) makes one move that leaves something for the child; when the next move would finish the round (a choice round, the last empty space, the last pair) the hand only points and hands control back. Any touch anywhere cancels it. Restarting a round keeps the same basket or board.
 - Check the top bar at 375 px wide: all five controls fit with no overflow (the star dots shrink; the buttons do not).
+
+**Rule and sorting games (Secret Hoop)**
+- Testing is free, guessing is the question. The child tries things in the hoop (a thing that does not fit stays outside: information, not a verdict) and then predicts which of three new things will fit. The one right pick is the only thing the round waits for.
+- Every choice must be settled by what the child could have seen. For a number rule (three or more, two or fewer) a value between the fitting and non-fitting ones tried is a guess, so it is never offered (`tools/verify-secret-hoop.mjs` checks this). For a size rule every kind of picture appears both big and small, so the kind is never the clue.
+- The clue fades by level: two examples each side, then one, then none. Rule types go kind, size, number of dots (dice dots, so quantity is seen before it is counted).
+- Picture graphs are rows (picture, then five slots to the right), not columns, so they fit short landscape screens. The row labels (🍎 🐶 🚗) are never also things in the pile. The three groups always have different counts so "most" and "fewest" have one answer; a wrong row sends the thing back and names it ("That is an animal."); a wrong answer to the question shows that row's count ("Three fruit. Look for more!").
+- Check every emoji you use as UI chrome for red. ⭕, ❌ and ❓ are red; the hoop symbol is 🟡 and the question mark is plain text.
+- Deviation (§15): on the size levels the "small" things are drawn at about half the size of the big ones, below the 48 px item floor, because the size difference is the content; the tap targets stay at full size. Like Make Ten, the game is tap-only (no drag).
 
 **Process**
 - Before shipping an exercise, run an independent review (Codex at high reasoning effort, or an Opus design review) and list each finding with its disposition (fixed / deferred with reason / rejected with reason) in the PR. Treat the parent's real-iPad notes as the final gate before the next exercise.

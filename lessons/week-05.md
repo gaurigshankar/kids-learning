@@ -7,7 +7,7 @@
 **Contest link (Math Kangaroo, grades 1-2):** sorting by an attribute, "which one belongs?", reading a simple picture graph and "which group has the most" are standard picture questions. Reading the hoop as evidence (inside / outside) is the same habit as ruling out answer choices. No timer today.
 
 ## The game
-Hedgy has a hoop with a **secret rule**. Things that fit stay inside; the others land outside on the grass. The child tries four things (the hoop shows what happened), then guesses **which of three new things will fit**.
+Hedgy has a hoop with a **secret rule**. The hoop keeps some things inside; the others land outside on the grass. The child tries four things (the hoop shows what happened), then guesses **which of three new things the hoop will keep**.
 - Level 1: the rule is a kind (fruit, animals, vehicles). Two examples sit inside and outside to start. Level 2: the rule is a size (big or small); one example each side. Level 3: the rule is a number of dots (three or more, two or fewer, four or more); no examples, so the child must find it by testing.
 - Level 4 (picture graph): a pile of mixed things; tap one, tap its row. Then "Which group has the most?" (or the fewest). Tap the row (or its picture below).
 Nothing is ever "wrong": a thing that does not fit just stays outside, which is information. A thing sent to the wrong graph row hops back and Hedgy says what it is ("That is an animal.").
@@ -23,7 +23,7 @@ Read it aloud and draw or show the picture on paper. The child points to the ans
 1. **Day 1:** Draw 🐱🐶🐱🐱🐶🐱🐶 in a row. "How many dogs?" Choices: 2, **3**, 4, 5, 6.
 2. **Day 2:** "The dog stands in front of the cat. The frog stands behind the cat. Who is first in the line?" Choices (draw the five): **🐶**, 🐱, 🐸, 🐢, 🐰.
 3. **Day 3:** Draw a row of 🍎🍎🍎, a row of 🍌🍌, a row of 🍇🍇🍇🍇. "Which fruit has the most?" Choices: 🍎, 🍌, **🍇**, 🍓, 🍐.
-4. **Day 4:** "The hoop has 🐱 🐶 🐰 inside and 🍌 🚗 outside. Which one fits in the hoop?" Choices: **🐻**, 🍇, 🚌, 🍓, 🚲.
+4. **Day 4:** "The hoop has 🐱 🐶 🐰 inside and 🍌 🚗 outside. Which one will the hoop keep?" Choices: **🐻**, 🍇, 🚌, 🍓, 🚲.
 5. **Day 5:** Tower A is three blocks, tower B is five blocks. "How many more blocks does tower B have?" Choices: 1, **2**, 3, 4, 5.
 After a warm-up, say what you did: "You looked at the picture and found the answer." (Do not call it a test.)
 
@@ -36,7 +36,7 @@ After a warm-up, say what you did: "You looked at the picture and found the answ
 - **Strategy word:** "We tested the rule."
 
 ### Day 2: Guided play (app, 10 min)
-Level 1 of the app (it teaches itself first: Hedgy tries one that fits and one that stays outside, then it is your turn). Sit beside the child. Ask before each try: "Do you think it will fit?" Let him say yes or no or "I don't know" before he taps.
+Level 1 of the app (it teaches itself first: Hedgy tries one that stays in the hoop and one that goes out on the grass, then it is your turn). Sit beside the child. Ask before each try: "Do you think the hoop will keep it?" Let him say yes or no or "I don't know" before he taps.
 - **Warm-up (2 min):** Picture 2. Level 2 if it feels easy.
 
 ### Day 3: Predict, then test (app + objects, 10-15 min)
@@ -83,4 +83,4 @@ Level 1 of the app (it teaches itself first: Hedgy tries one that fits and one t
 Each hoop round has two examples (or fewer), four things to try (two fit, two do not) and three to choose from, exactly one of which fits. On the size levels every kind of picture appears both as big and as small, so the picture type is never a clue. On the number level every choice is settled by what was tried (a number between the fitting and non-fitting ones tried would be a guess, so it never appears). On the graph the three groups always have different counts, so the most or the fewest group is unique, and the labels (🍎 🐶 🚗) never appear as things to sort. The app checks this over thousands of generated rounds: `node tools/verify-secret-hoop.mjs`. Small items on the size levels are drawn about half the size of big ones on purpose, so the size difference is clear.
 
 ## Matching app
-`secret-hoop.html`: the first time level 1 starts, a guided round shows Hedgy's hoop, tries one thing that fits and one that stays outside, and then the child tries the rest. Tap 👀 on the first screen to watch it again. The bar under the top buttons shows what is said, with a picture; tap it to hear it again. Hints: the next thing to try glows, or the hoop and the grass glow while the child chooses, then Hedgy does one move (and only points at the answer when the next move would finish the round). Hold the star dots for 2 seconds to reach the grown-up corner (voice only).
+`secret-hoop.html`: the first time level 1 starts, a guided round shows Hedgy's hoop, tries one thing that stays in the hoop and one that goes out on the grass, and then the child tries the rest. Tap 👀 on the first screen to watch it again. The bar under the top buttons shows what is said, with a picture; tap it to hear it again. Hints: the next thing to try glows, or the hoop and the grass glow while the child chooses, then Hedgy does one move (and only points at the answer when the next move would finish the round). Hold the star dots for 2 seconds to reach the grown-up corner (voice only).

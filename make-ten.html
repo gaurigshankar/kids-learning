@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Make Ten</title>
+<style>
+:root {
+  --bg: #fbf7ee; --panel: #ffffff; --ink: #26303b; --muted: #8a8272; --line: #e3dccb;
+  --accent: #1e5bd8; --good: #1e8e3e; --gold: #f6b93b; --gold-dark: #b07800; --sky: #4aa8e8;
+  --btn: 56px; --P: min(92px, calc((100vw - 60px) / 4)); --safe-b: env(safe-area-inset-bottom, 0px);
+  box-sizing: border-box;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body {
+  position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; touch-action: manipulation;
+  background: var(--bg); color: var(--ink);
+  font-family: "Nunito", "Avenir Next", "Trebuchet MS", system-ui, sans-serif;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+#app {
+  height: 100vh; height: 100dvh; display: grid; gap: 8px; padding: calc(env(safe-area-inset-top, 0px) + 8px) max(12px, env(safe-area-inset-right, 0px)) calc(var(--safe-b) + 10px) max(12px, env(safe-area-inset-left, 0px));
+  grid-template-rows: auto auto 1fr auto; grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "cap" "stage" "pal";
+  max-width: 1200px; margin: 0 auto;
+}
+
+/* top bar */
+#top { grid-area: top; display: flex; align-items: center; gap: 8px; min-height: 64px; }
+.ibtn {
+  position: relative; overflow: hidden; width: var(--btn); height: var(--btn); border-radius: 50%; flex: none;
+  border: 3px solid var(--line); background: var(--panel); font-size: calc(var(--btn) * .5); line-height: 1; padding: 0;
+  display: grid; place-items: center; cursor: pointer; color: var(--ink);
+}
+.ibtn:active { transform: scale(.92); }
+.ibtn.armed { border-color: var(--gold-dark); animation: pulse .6s infinite; }
+#home::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(30,91,216,.3); }
+#home.holding::after { height: 100%; transition: height 1.5s linear; }
+#home.nudge { border-color: var(--gold-dark); }
+#home.nudge::after { height: 100%; transition: height 1.5s linear; }
+#homehint { position: fixed; z-index: 130; padding: 4px 12px; border-radius: 16px; background: var(--panel); border: 3px solid var(--gold-dark); font-size: 26px; line-height: 1.1; pointer-events: none; }
+#homehint[hidden] { display: none; }
+#dots { flex: 1; display: flex; justify-content: center; align-items: center; gap: 3px; font-size: min(30px, 6.4vw); min-width: 0; min-height: var(--btn); }
+#dots span { filter: grayscale(1); opacity: .35; transition: all .3s; }
+#dots span.on { filter: none; opacity: 1; transform: scale(1.15); }
+@media (max-width: 420px) { #dots span.on { transform: none; } }
+#bobo { width: 72px; height: 72px; font-size: 48px; border-color: var(--gold); background: #fff3d1; animation: bounce 8s infinite; }
+#bobo.cheer { animation: jump .5s 2; }
+:focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
+.hgm { display: inline-block; width: 1em; height: 1em; line-height: 0; vertical-align: middle; }
+.hg { display: block; width: 100%; height: 100%; }
+
+/* caption: the spoken line, written and pictured, tap to hear it again */
+#cap { grid-area: cap; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 14px; background: var(--panel); border: 3px solid var(--line); border-radius: 24px; cursor: pointer; font-size: 20px; font-weight: 800; line-height: 1.15; }
+#cpic { font-size: 26px; white-space: nowrap; }
+#ctxt { flex: 1; min-width: 0; }
+#ghost { position: fixed; z-index: 120; font-size: 52px; line-height: 1; pointer-events: none; opacity: .9; transform-origin: 30% 10%; }
+#ghost[hidden] { display: none; }
+
+/* the stage: Hedgy's apple basket is a ten-frame (two rows of five) */
+#stage { grid-area: stage; position: relative; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; border-radius: 28px; background: linear-gradient(#d9f0c8 0%, #eaf7dd 55%, #cfe9b2 100%); padding: 10px; }
+#stage::before { content: "🧺 = 10"; position: absolute; top: 8px; left: 8px; z-index: 3; padding: 2px 12px; border-radius: 16px; background: var(--panel); border: 3px solid var(--gold); font-weight: 900; font-size: 20px; pointer-events: none; }
+#frame { display: grid; gap: 8px; padding: 12px; border-radius: 24px; background: #f3dcae; border: 6px solid #b9843c; border-bottom-width: 10px; margin-top: 30px; }
+#frame[hidden], #board[hidden] { display: none; }
+.c { position: relative; display: grid; place-items: center; line-height: 1; border-radius: 16px; border: 4px solid #e2c88f; background: #fff9e8; cursor: default; }
+.c .it { filter: drop-shadow(0 2px 2px rgba(0,0,0,.25)); }
+.c.add { border-color: var(--good); background: #eaf7dd; }
+.c.try { border-style: dashed; border-color: var(--gold-dark); background: #fff3d1; animation: wob .4s 2; }
+.c.emp { border-style: dashed; border-color: var(--gold-dark); background: rgba(255,255,255,.75); }
+.c.pick1 { cursor: pointer; }
+.c.next { background: #fdf3da; box-shadow: 0 0 0 4px var(--gold); animation: pulse 1.1s infinite; }
+.c.num { color: var(--gold-dark); font-weight: 900; }
+.c.hop { animation: hop .3s; }
+.point { position: absolute; right: -8px; bottom: -4px; font-size: 34px; line-height: 1; animation: point .9s infinite; pointer-events: none; z-index: 5; }
+.flyer { position: fixed; z-index: 90; pointer-events: none; line-height: 1; display: grid; place-items: center; }
+#bond { min-height: 56px; display: flex; align-items: center; justify-content: center; padding: 2px 18px; border-radius: 28px; background: var(--panel); border: 3px solid var(--line); font-size: 34px; font-weight: 900; letter-spacing: 1px; }
+#bond:empty { visibility: hidden; }
+#bond.good { border-color: var(--good); }
+
+/* the collector: number cards */
+#board { display: grid; gap: 8px; justify-content: center; align-content: center; margin-top: 30px; }
+.card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 20px; border: 4px solid var(--line); background: var(--panel); font: inherit; font-weight: 900; color: var(--ink); cursor: pointer; padding: 0; }
+.card:active { transform: scale(.94); }
+.card.sel { border-color: var(--accent); box-shadow: 0 0 0 4px #bcd0f7; }
+.card.hint { border-color: var(--gold-dark); box-shadow: 0 0 0 5px var(--gold); animation: pulse 1s infinite; }
+.card.try { border-style: dashed; border-color: var(--gold-dark); animation: wob .4s 2; }
+.card.gone { visibility: hidden; pointer-events: none; }
+.card .num { line-height: 1; }
+.mini { display: grid; grid-template-columns: repeat(5, var(--d)); gap: calc(var(--d) * .3); }
+.mini .d { width: var(--d); height: var(--d); border-radius: 50%; background: #e9e4d3; }
+.mini .d.on { background: var(--good); }
+
+/* choices */
+#pal { grid-area: pal; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; min-height: 96px; }
+#pal:empty { display: none; }
+.pick { position: relative; width: var(--P); height: var(--P); border-radius: 26px; border: 4px solid var(--line); background: var(--panel); font: inherit; font-weight: 900; color: var(--ink); font-size: calc(var(--P) * .6); line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0; --d: calc(var(--P) / 7.4); }
+.pick:active { transform: scale(.93); }
+.pick.hint { border-color: var(--gold-dark); box-shadow: 0 0 0 5px var(--gold); animation: pulse 1s infinite; }
+.pick.off { opacity: .5; pointer-events: none; }
+
+/* overlays */
+.overlay { position: fixed; inset: 0; z-index: 200; background: #fbf7ee; background: color-mix(in srgb, var(--bg) 94%, transparent); display: grid; place-items: center; align-content: center; gap: 18px; text-align: center; padding: 16px; }
+.overlay[hidden] { display: none; }
+.bigplay { width: 168px; height: 168px; border-radius: 50%; border: 0; background: var(--good); color: #fff; font-size: 84px; box-shadow: 0 10px 0 #136b2c; cursor: pointer; display: grid; place-items: center; padding: 0 0 0 10px; animation: pulse 1.2s infinite; }
+.bigplay:active { transform: translateY(6px); box-shadow: 0 4px 0 #136b2c; }
+.overlay .mascot { font-size: 96px; line-height: 1; }
+.overlay .stickers { font-size: 40px; max-width: 90vw; word-spacing: 6px; }
+.overlay .stars { font-size: 64px; letter-spacing: 6px; }
+.confetti { position: fixed; top: -40px; z-index: 150; pointer-events: none; font-size: 32px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.howbtn { width: 72px; height: 72px; font-size: 40px; margin-top: 6px; }
+
+/* grown-up corner */
+.adult { font-size: 20px; }
+.adult h2 { margin: 0; font-size: 24px; }
+.adult .grp { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.adult .grp button, .adult .opt {
+  min-width: 64px; min-height: 56px; padding: 0 16px; font: inherit; font-weight: 800; color: var(--ink);
+  background: var(--panel); border: 3px solid var(--line); border-radius: 16px; cursor: pointer;
+}
+.adult .grp button.on { border-color: var(--accent); background: #e6eefc; background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.adult .note { color: var(--muted); font-size: 16px; max-width: 460px; }
+
+@keyframes wob { 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+@keyframes pulse { 50% { transform: scale(1.05); } }
+@keyframes bounce { 0%, 90%, 100% { transform: none; } 94% { transform: translateY(-8px); } 97% { transform: none; } }
+@keyframes jump { 50% { transform: translateY(-14px) scale(1.1); } }
+@keyframes hop { 50% { transform: translateY(-18px) scale(1.08); } }
+@keyframes point { 50% { transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  #bobo, #bobo.cheer, .c.next, .c.try, .c.hop, .pick.hint, .card.hint, .card.try, .point, .bigplay, .ibtn.armed { animation: none; }
+  .c.try, .card.try { outline: 4px dashed var(--accent); outline-offset: 3px; }
+  .c.next, .pick.hint, .card.hint { box-shadow: 0 0 0 6px var(--gold-dark); }
+  #ghost { transition: none !important; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #top { min-height: 56px; } #cap { min-height: 40px; font-size: 18px; } #cpic { font-size: 22px; }
+  :root { --P: 72px; } #pal { min-height: 76px; } #bond { font-size: 28px; min-height: 46px; }
+  #frame, #board { margin-top: 18px; }
+}
+@media (min-width: 700px) { :root { --btn: 64px; } }
+/* wide landscape: the choices become a tray on the left, so the basket keeps the full height */
+@media (orientation: landscape) and (min-aspect-ratio: 115/100) {
+  #app { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto 1fr; grid-template-areas: "top top" "cap cap" "pal stage"; }
+  #pal { display: grid; grid-template-columns: repeat(2, auto); align-content: center; justify-content: center; min-height: 0; }
+  :root { --P: min(84px, 18vh); }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <button class="ibtn" id="home" aria-label="Hold to go home">🏠</button>
+    <div id="dots" role="button" tabindex="0" aria-label="0 of 3 stars. Grown-up corner: hold, or press Enter"><span>⭐</span><span>⭐</span><span>⭐</span></div>
+    <button class="ibtn" id="say" aria-label="Say it again">🔊</button>
+    <button class="ibtn" id="again" aria-label="Start this one again">🔄</button>
+    <button class="ibtn" id="bobo" aria-label="Help"><span class="hgm"></span></button>
+  </div>
+  <div id="cap" role="button" tabindex="0" aria-label="Say it again"><span id="cpic"></span><span id="ctxt"></span><span aria-hidden="true">🔊</span></div>
+  <div id="stage">
+    <div id="frame" role="group" aria-label="Basket with ten spaces"></div>
+    <div id="board" role="group" aria-label="Number cards" hidden></div>
+    <div id="bond"></div>
+  </div>
+  <div id="pal" role="group" aria-label="Choices"></div>
+</div>
+
+<div class="overlay" id="cover">
+  <div class="mascot"><span class="hgm"></span>🧺</div>
+  <button class="bigplay" id="play" aria-label="Play">▶</button>
+  <button class="ibtn howbtn" id="how" aria-label="Show me how to play">👀</button>
+</div>
+<div class="overlay" id="levelend" hidden>
+  <div class="mascot"><span class="hgm happy"></span></div>
+  <div class="stars">⭐⭐⭐</div>
+  <div class="stickers" id="stickers" aria-hidden="true"></div>
+  <button class="bigplay" id="levelnext" aria-label="Next">▶</button>
+  <button class="ibtn howbtn" id="how2" aria-label="Show me how to play">👀</button>
+</div>
+<div class="overlay adult" id="gate" hidden role="dialog" aria-label="Grown-ups only">
+  <h2>Grown-ups only</h2>
+  <div id="sum"></div>
+  <div class="grp" id="sumopts"></div>
+</div>
+<div class="overlay adult" id="parent" hidden role="dialog" aria-label="Grown-up settings">
+  <h2>Grown-up corner</h2>
+  <div>Voice (tap to listen)</div><div class="grp" id="s-voice"></div>
+  <div class="note">If no friendly voice is installed, the game uses captions and sounds. Settings last until the page is closed.</div>
+  <button class="opt" id="pdone">Done</button>
+</div>
+<div id="ghost" hidden aria-hidden="true">👆</div>
+<div id="homehint" hidden aria-hidden="true">👆 ⏳</div>
+<div class="sr" id="live" aria-live="polite"></div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', function (e) { REDUCED = e.matches; }); } catch (e) {}
+
+  /* Hedgy: one hand-drawn inline SVG used everywhere (no emoji hedgehog, so it looks the same on every device) */
+  function hedgy(mood) {
+    var eyes = mood === 'happy'
+      ? '<path d="M23 43 Q26 39.5 29 43 M35 43 Q38 39.5 41 43" stroke="#26303b" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
+      : '<circle cx="26" cy="43" r="2.8" fill="#26303b"/><circle cx="38" cy="43" r="2.8" fill="#26303b"/><circle cx="27" cy="42" r="0.9" fill="#fff"/><circle cx="39" cy="42" r="0.9" fill="#fff"/>';
+    var mouth = mood === 'happy' ? '<path d="M26 52 Q32 60 38 52 Z" fill="#c4584a" stroke="#26303b" stroke-width="1.6" stroke-linejoin="round"/>' : '<path d="M27 53 Q32 57.5 37 53" stroke="#26303b" stroke-width="2" fill="none" stroke-linecap="round"/>';
+    return '<svg class="hg" viewBox="0 0 64 64" aria-hidden="true"><path d="M5 42 L8 24 L15 31 L17 14 L25 24 L32 9 L39 24 L47 14 L49 31 L56 24 L59 42 Z" fill="#5d3f27"/><ellipse cx="32" cy="43" rx="27" ry="18" fill="#7d5636"/><circle cx="16" cy="34" r="4.5" fill="#f1cfa4"/><circle cx="48" cy="34" r="4.5" fill="#f1cfa4"/><ellipse cx="32" cy="47" rx="18" ry="14.5" fill="#f1cfa4"/>' + eyes + '<circle cx="21" cy="49" r="3" fill="#f4a3a0" opacity=".7"/><circle cx="43" cy="49" r="3" fill="#f4a3a0" opacity=".7"/><ellipse cx="32" cy="48.5" rx="3.4" ry="2.6" fill="#26303b"/>' + mouth + '</svg>';
+  }
+  function paintHedgy() { var l = document.querySelectorAll('.hgm'), i; for (i = 0; i < l.length; i++) l[i].innerHTML = hedgy(l[i].classList.contains('happy') ? 'happy' : ''); }
+
+  /* LOGIC:BEGIN (pure game logic; tools/verify-make-ten.mjs runs this exact block) */
+  /* Hedgy's basket holds ten apples (a ten-frame: two rows of five). k apples are already in; the child finds the
+     friend that makes ten (need = 10 - k).
+     Level 1: tap the empty spaces to fill them. Level 2: pick the card with the right number of dots. Level 3: pick the
+     right numeral. Level 4: a board of number cards; tap two that make ten. */
+  var WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+  var ROUNDS = {
+    1: [{ k: 7 }, { k: 8 }, { k: 6 }],
+    2: [{ k: 7, p: 3 }, { k: 5, p: 3 }, { k: 8, p: 3 }],
+    3: [{ k: 3, p: 4 }, { k: 6, p: 4 }, { k: 2, p: 4 }],
+    4: [{ pairs: 3 }, { pairs: 4 }, { pairs: 5 }]
+  };
+  function shuffle(a, rnd) { var r = a.slice(), i, j, t; for (i = r.length - 1; i > 0; i--) { j = Math.floor(rnd() * (i + 1)); t = r[i]; r[i] = r[j]; r[j] = t; } return r; }
+  /* p choices, exactly one of which makes ten with k. The traps are the neighbours of the answer and k itself (taking away instead of adding). */
+  function makeOptions(k, p, rnd) {
+    var need = 10 - k, cand = [], opts;
+    [need - 1, need + 1, need - 2, need + 2, k].forEach(function (v) { if (v >= 1 && v <= 9 && v !== need && cand.indexOf(v) < 0) cand.push(v); });
+    opts = shuffle(cand, rnd).slice(0, p - 1); opts.push(need);
+    return shuffle(opts, rnd);
+  }
+  /* a board of 2*pairs cards: each pair is c and 10-c for a different c, so every card has exactly one friend (the two fives are friends of each other) */
+  function makeBoard(pairs, rnd) {
+    var cls = shuffle([1, 2, 3, 4, 5], rnd).slice(0, pairs), cards = [];
+    cls.forEach(function (c) { cards.push(c); cards.push(10 - c); });
+    return shuffle(cards, rnd);
+  }
+  function makeRound(level, ri, rnd) {
+    var s = ROUNDS[level][ri];
+    if (s.pairs) return { board: true, pairs: s.pairs, cards: makeBoard(s.pairs, rnd) };
+    return { board: false, k: s.k, need: 10 - s.k, opts: s.p ? makeOptions(s.k, s.p, rnd) : [] };
+  }
+  /* what happens when n more apples go into a basket holding cnt */
+  function outcome(cnt, n) { var t = cnt + n; return t === 10 ? 'ten' : (t < 10 ? 'short' : 'over'); }
+  function isTen(a, b) { return a + b === 10; }
+  /* the first two cards still on the board that make ten, or null */
+  function findPair(cards, gone) {
+    var i, j;
+    for (i = 0; i < cards.length; i++) if (!gone[i]) for (j = i + 1; j < cards.length; j++) if (!gone[j] && isTen(cards[i], cards[j])) return [i, j];
+    return null;
+  }
+  /* LOGIC:END */
+
+  var NOTES = [392, 440, 494, 523, 587, 659, 698, 784, 880, 988];
+  var cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); };
+  /* every line: 8 words or fewer. Each is shown as a caption with a picture, and spoken. */
+  var COPY = {
+    meet: "This is Hedgy's basket.",
+    holds: 'It holds ten apples.',
+    fill: 'Fill the empty spaces!',
+    count: 'Count the empty spaces!',
+    pickDots: 'Which apples fill the basket?',
+    pickNum: 'Which number fills the basket?',
+    pairs: 'Find two that make ten!',
+    friend: 'Find a friend that makes ten!',
+    yours: 'Your turn!',
+    watch: 'Watch me!',
+    strategy: 'Find the friend that makes ten!',
+    done: 'You did it!',
+    sum: function (a, b) { return cap(WORDS[a]) + ' and ' + WORDS[b] + ' make ' + WORDS[a + b] + '.'; },
+    notTen: function (a, b) { return cap(WORDS[a]) + ' and ' + WORDS[b] + ' make ' + WORDS[a + b] + '. Not ten yet!'; },
+    bond: function (a, b) { return cap(WORDS[a]) + ' and ' + WORDS[b] + ' make ten!'; },
+    allTens: 'You found all the tens!'
+  };
+  var HOLD_MS = 1500, PARENT_MS = 2000;
+  function hintMs() { return [8000, 16000, 30000]; }
+
+  var level = 1, ri = 0, done = [false, false, false], R = null, cnt = 0, tryN = 0, gone = [], sel = -1, tryCards = null, tens = 0;
+  var mode = 'cover';                 /* cover | play | resolve | ending | celebrate | levelend | adult */
+  var hintLevel = 0, misses = 0, marks = false, tut = 0, tutGen = 0, tutPaused = false, tutKind = 'basket', resumeAs = '', curTut = 0;
+  var idleTimers = [], demoT = null, endT = null, nextT = null, tryT = null, resT = null, hopT = [];
+  var size = 64;
+
+  try { var sv = JSON.parse(localStorage.getItem('mt_v1')); if (sv && ROUNDS[sv.level]) level = sv.level; } catch (e) {}
+  function save() { try { localStorage.setItem('mt_v1', JSON.stringify({ level: level })); } catch (e) {} }
+
+  /* ---------- sound: one voice at a time, in order ---------- */
+  function showCaption(t, pic) { $('ctxt').textContent = t; $('cpic').textContent = pic || ''; }
+  var Speaker = {
+    ok: 'speechSynthesis' in window, voice: null, off: false, list: [],
+    last: '', lastPic: '', flip: false, gen: 0, busy: false, tm: null,
+    init: function () {
+      if (!this.ok) return; var self = this;
+      function pick() {
+        var vs = speechSynthesis.getVoices(); if (!vs.length) return;
+        /* only voices that are not robotic: never fall back to a rejected one (then it is captions + sounds) */
+        var bad = /espeak|mbrola|festival|pico|english \(america\)|compact/i;
+        var en = vs.filter(function (v) { return /^en/i.test(v.lang) && !bad.test(v.name); });
+        function score(v) {
+          var n = v.name, sc = 0;
+          if (/en[-_]US/i.test(v.lang)) sc += 20;
+          if (/Samantha|Ava|Allison|Nicky|Aria|Jenny|Ana|Emma|Zoe|Google US English|Natural|Neural|Premium|Enhanced/i.test(n)) sc += 30;
+          if (/Fred|Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Ralph|Junior|Kathy/i.test(n)) sc -= 100;
+          if (v.localService) sc += 5;
+          return sc;
+        }
+        en.sort(function (a, b) { return score(b) - score(a); });
+        self.list = en.filter(function (v) { return score(v) > -50; }).slice(0, 6);
+        if (!self.chosen) self.voice = self.list[0] || null;
+      }
+      pick(); speechSynthesis.onvoiceschanged = pick;
+    },
+    /* tell = an instruction or a result: never cut off by a passing comment, replayed by the speaker button */
+    tell: function (t, done, pic) { this.last = t; this.lastPic = pic || ''; this.speak(t, done, true, pic); },
+    /* say = a passing comment: dropped if an instruction is still being spoken (the picture already shows it) */
+    say: function (t, done, pic) { if (this.busy) { $('live').textContent = t; return; } this.speak(t, done, false, pic); },
+    speak: function (t, done, instr, pic) {
+      var self = this, g = ++this.gen; this.busy = !!instr; clearTimeout(this.tm);
+      this.flip = !this.flip; $('live').textContent = t + (this.flip ? '​' : ''); showCaption(t, pic);
+      var fired = false;
+      function fin() {
+        if (fired || g !== self.gen) return;            /* a newer line replaced this one: its callbacks are void */
+        fired = true; clearTimeout(self.tm); self.busy = false;
+        if (done) done();
+      }
+      if (!this.ok || this.off || !this.voice) { this.tm = setTimeout(fin, 900 + 70 * t.length); return; }   /* captions + sounds only */
+      try {
+        try { speechSynthesis.resume(); } catch (e0) {}
+        var wait = speechSynthesis.speaking || speechSynthesis.pending;
+        if (wait) speechSynthesis.cancel();
+        setTimeout(function () {
+          if (g !== self.gen) return;
+          var u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = 0.9; u.pitch = 1.15; if (self.voice) u.voice = self.voice;
+          u.onstart = function () { if (g !== self.gen) return; clearTimeout(self.tm); self.tm = setTimeout(fin, 1500 + 90 * t.length); };
+          u.onend = function () { setTimeout(fin, 150); };
+          u.onerror = function (e) { if (e && (e.error === 'interrupted' || e.error === 'canceled')) return; clearTimeout(self.tm); self.tm = setTimeout(fin, 900 + 70 * t.length); };   /* speech failed: behave like silent play */
+          speechSynthesis.speak(u);
+          clearTimeout(self.tm); self.tm = setTimeout(fin, 6000);   /* in case it never starts */
+        }, wait ? 60 : 0);
+      } catch (e) { this.tm = setTimeout(fin, 900 + 70 * t.length); }
+    },
+    stop: function () { this.gen++; this.busy = false; clearTimeout(this.tm); if (this.ok) { try { speechSynthesis.cancel(); } catch (e) {} } }
+  };
+  var actx = null;
+  function unlockAudio() {
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { actx = null; }
+  }
+  function tone(f1, f2, dur, delay) {
+    if (!actx) return;
+    try {
+      var t = actx.currentTime + (delay || 0), o = actx.createOscillator(), g = actx.createGain();
+      o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) {}
+  }
+  function resumeAudio() { if (actx && actx.state !== 'running') { try { actx.resume(); } catch (e) {} } }
+  var Sfx = {
+    pop: function () { tone(520, 880, 0.08); },
+    boing: function () { tone(400, 200, 0.15); },
+    note: function (i) { var f = NOTES[Math.max(0, Math.min(9, i))]; tone(f, f, 0.2); },     /* counting up to ten is a rising scale */
+    hedgy: function () { tone(392, 392, 0.1); tone(330, 330, 0.1, 0.1); tone(392, 392, 0.16, 0.2); },
+    chime: function () { tone(523, 523, 0.18, 0); tone(659, 659, 0.18, 0.15); tone(784, 784, 0.3, 0.3); tone(1047, 1047, 0.4, 0.5); }
+  };
+
+  /* ---------- helpers ---------- */
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+  function clearTimers() { idleTimers.forEach(clearTimeout); idleTimers = []; }
+  function clearAll() {
+    clearTimers(); [demoT, endT, nextT, tryT, resT].forEach(clearTimeout); hopT.forEach(clearTimeout); hopT = [];
+    demoT = endT = nextT = tryT = resT = null; tut = 0; tutGen++; tryN = 0; tryCards = null; $('ghost').hidden = true;
+  }
+  function setTimers() {
+    clearTimers();
+    if (mode !== 'play' || tut === 1) return;
+    var H = hintMs();
+    idleTimers = [
+      setTimeout(function () { escalate(1); }, H[0]),
+      setTimeout(function () { escalate(2); }, H[1]),
+      setTimeout(function () { escalate(3); }, H[2])
+    ];
+  }
+  function wobbleHedgy() { var b = $('bobo'); b.classList.remove('cheer'); void b.offsetWidth; b.classList.add('cheer'); setTimeout(function () { b.classList.remove('cheer'); }, 700); }
+  /* a hand that glides to an element and taps it (tutorial and intro only) */
+  function ghostTap(target, cb) {
+    var g = $('ghost'), r = target.getBoundingClientRect(), x = r.left + r.width / 2 - 14, y = r.top + r.height * 0.4;
+    g.hidden = false; g.style.transition = 'none'; g.style.transform = 'none'; g.style.left = x + 'px'; g.style.top = Math.min(window.innerHeight - 80, y + 160) + 'px';
+    void g.offsetWidth; g.style.transition = 'left .7s ease-in-out, top .7s ease-in-out, transform .15s'; g.style.top = y + 'px';
+    setTimeout(function () { g.style.transform = 'scale(.8)'; }, 750);
+    setTimeout(function () { g.hidden = true; g.style.transform = 'none'; cb(); }, 950);
+  }
+  function flyThing(emoji, a, b, sz, dur) {
+    if (REDUCED) return;
+    var f = el('div', 'flyer', emoji);
+    f.style.fontSize = sz + 'px'; f.style.left = a.left + 'px'; f.style.top = a.top + 'px'; f.style.width = a.width + 'px'; f.style.height = a.height + 'px';
+    document.body.appendChild(f);
+    var an = f.animate([{ transform: 'none' }, { transform: 'translate(' + (b.left + b.width / 2 - a.left - a.width / 2) + 'px,' + (b.top + b.height / 2 - a.top - a.height / 2) + 'px) scale(.8)' }], { duration: dur, easing: 'ease-in-out' });
+    an.onfinish = function () { f.remove(); }; setTimeout(function () { f.remove(); }, dur + 400);   /* safety: never leave a flying picture behind */
+  }
+  function palEl(v) { var l = document.querySelectorAll('#pal .pick'), i; for (i = 0; i < l.length; i++) if (+l[i].dataset.v === v) return l[i]; return null; }
+  function cellEl(i) { return document.querySelectorAll('#frame .c')[i]; }
+  function cardEl(i) { return document.querySelectorAll('#board .card')[i]; }
+  function fillMode() { return !!R && !R.board && !R.opts.length; }          /* tap the empty spaces: level 1 and the tutorial at any level */
+  function emptyWord() { var a = [], i; for (i = 1; i <= R.need; i++) a.push(WORDS[i]); return a.join(', '); }
+
+  /* ---------- game flow ---------- */
+  function startLevel(noTut) {
+    $('cover').hidden = true; $('levelend').hidden = true;
+    if (level === 1 && !noTut) { startTutorial(); return; }
+    ri = 0; done = [false, false, false]; startRound(true);
+  }
+  function setRound(r) {
+    R = r; cnt = R.board ? 0 : R.k; tryN = 0; gone = []; sel = -1; tryCards = null; tens = 0; misses = 0; marks = false;
+    if (R.board) R.cards.forEach(function () { gone.push(false); });
+  }
+  function opening() { return level === 1 ? [COPY.fill, '🧺'] : level === 2 ? [COPY.pickDots, '🧺?'] : level === 3 ? [COPY.pickNum, '🧺🔢'] : [COPY.pairs, '🔟']; }
+  function startRound(speak) {
+    clearAll();
+    setRound(makeRound(level, ri, Math.random));
+    mode = 'play'; hintLevel = (level === 1 && ri === 0) ? 1 : 0;
+    var g = tutGen, o = opening();
+    if (speak) {
+      if (level === 4 && ri === 0) { tut = 1; tutKind = 'board'; Speaker.tell(o[0], function () { if (g === tutGen) introPair(g); }, o[1]); }       /* the first board starts with a short demo */
+      else if (level === 2 || level === 3) Speaker.tell(o[0], function () { Speaker.tell(COPY.count, null, '👆'); }, o[1]);
+      else Speaker.tell(o[0], null, o[1]);
+    }
+    render(); if (!tut) setTimers();
+  }
+  /* first play: a guided round where the app shows the basket, fills one space, then the child finishes it */
+  function startTutorial() {
+    clearAll(); var g = tutGen; tut = 1; tutKind = 'basket';
+    $('cover').hidden = true; $('levelend').hidden = true;
+    ri = 0; done = [false, false, false]; setRound({ board: false, k: 6, need: 4, opts: [] }); mode = 'play'; hintLevel = 0;
+    render();
+    function ok() { return g === tutGen && tut === 1; }
+    function later(ms, f) { setTimeout(function () { if (ok()) f(); }, ms); }
+    var b = $('bobo'); b.classList.add('cheer');
+    Speaker.tell(COPY.meet, function () { b.classList.remove('cheer'); later(200, s2); }, '🧺');
+    function s2() { Speaker.tell(COPY.holds, function () { later(200, s3); }, '🔟'); }
+    function s3() {
+      var pend = 2; function j() { if (--pend === 0) later(300, s4); }
+      Speaker.tell(COPY.fill, j, '🧺👆');
+      ghostTap(cellEl(cnt), function () { if (ok()) put(1, true, true); j(); });
+    }
+    function s4() { tut = 2; hintLevel = 1; render(); setTimers(); Speaker.tell(COPY.yours, null, '🧒'); }
+  }
+  /* level 4, round 1: the app collects one pair, then hands the board to the child */
+  function introPair(g) {
+    var p = findPair(R.cards, gone); if (!p || g !== tutGen || tut !== 1) return;
+    function ok() { return g === tutGen && tut === 1; }
+    sel = p[0]; render();
+    ghostTap(cardEl(p[0]), function () {
+      if (!ok()) return;
+      ghostTap(cardEl(p[1]), function () {
+        if (!ok()) return;
+        collect(p[0], p[1], true);
+        setTimeout(function () { if (ok()) { tut = 0; hintLevel = 0; render(); setTimers(); Speaker.tell(COPY.yours, null, '🧒'); } }, 2400);
+      });
+    });
+  }
+  function escalate(n) {
+    if (mode !== 'play' || demoT || tut === 1) return;
+    if (n <= hintLevel && n !== 3) return;
+    hintLevel = Math.max(hintLevel, n);
+    if (hintLevel === 3) { demo(); return; }
+    if (R.board) { if (hintLevel === 1) Speaker.tell(COPY.pairs, null, '🔟'); else Speaker.tell(COPY.friend, null, '👀'); }
+    else if (fillMode()) { if (hintLevel === 1) Speaker.tell(COPY.fill, null, '🧺👆'); else { marks = true; Speaker.tell(COPY.count, null, '👆'); } }
+    else { marks = true; if (hintLevel === 1) Speaker.tell(emptyWord() + '.', null, '👆'); else Speaker.tell(COPY.friend, null, '👀'); }   /* count the empty spaces aloud: that number is the friend */
+    render();
+  }
+  function boboTap() {
+    if (tut === 1) { wobbleHedgy(); return; }
+    if (mode !== 'play') { sayAgain(); return; }
+    escalate(Math.min(3, hintLevel + 1));
+  }
+  function sayAgain() {
+    if (tut === 1) { wobbleHedgy(); return; }                  /* watching: a replay would cancel the demo */
+    if (mode === 'play') { var o = opening(); Speaker.tell(o[0], null, o[1]); }
+    else if (Speaker.last) Speaker.tell(Speaker.last, null, Speaker.lastPic);
+  }
+  /* The demo helps with ONE move and never finishes the round: it makes a move that leaves something for the child, or (when the next move would
+     finish the round) the hand only points at the right place and hands control back. */
+  function demo() {
+    clearTimers(); Speaker.tell(COPY.watch, null, '👀'); hintLevel = 3; render();
+    demoT = setTimeout(function () {
+      demoT = null; if (mode !== 'play') return;
+      function back() { hintLevel = 2; marks = true; render(); setTimers(); }
+      if (R.board) {
+        var p = findPair(R.cards, gone); if (!p) return;
+        if (R.pairs - tens > 1) { collect(p[0], p[1]); return; }
+        ghostTap(cardEl(p[0]), function () { ghostTap(cardEl(p[1]), back); });
+      } else if (fillMode()) {
+        if (cnt < 9) put(1, true); else ghostTap(cellEl(cnt), back);
+      } else {
+        var pe = palEl(R.need); if (pe) ghostTap(pe, back); else back();
+      }
+    }, 1300);
+  }
+
+  /* the ONE state transition for the basket: n more apples go in.
+     Level 1 adds one apple at a time and keeps it. Levels 2-3 are all or nothing: exactly ten fills it; anything else shows the sum and goes back. */
+  function put(n, persist, force, srcEl) {
+    if (!force && (mode !== 'play' || tut === 1)) return;
+    if (!R || R.board) return;
+    clearTimers(); clearTimeout(tryT); tryN = 0;
+    var total = cnt + n;
+    if (persist && total <= 10) {
+      cnt = total; hintLevel = hintLevel > 2 ? 0 : Math.max(0, hintLevel - 1); marks = hintLevel >= 2;
+      Sfx.note(cnt - 1);
+      if (cnt === 10) { complete(); return; }
+      render(); Speaker.say(WORDS[cnt], null, '🍏'); if (tut !== 1) setTimers(); return;
+    }
+    mode = 'resolve'; render();
+    var src = srcEl ? srcEl.getBoundingClientRect() : null, j;
+    for (j = 0; j < Math.min(n, 10 - cnt); j++) (function (j) {
+      setTimeout(function () {
+        var c = cellEl(cnt + j); Sfx.pop();
+        if (src && c) flyThing('🍏', src, c.getBoundingClientRect(), Math.round(size * .55), 340);
+      }, j * 140);
+    })(j);
+    resT = setTimeout(function () {
+      resT = null; if (mode !== 'resolve') return;
+      if (outcome(cnt, n) === 'ten') { mode = 'play'; cnt = 10; complete(); return; }
+      mode = 'play'; tryN = n; misses++; Sfx.boing(); wobbleHedgy(); render();
+      Speaker.tell(COPY.sum(cnt, n), null, '🤔');
+      tryT = setTimeout(function () { tryN = 0; hintLevel = 0; marks = false; render(); setTimers(); if (misses === 2) escalate(1); else if (misses >= 4) escalate(2); }, 1500);
+    }, n * 140 + 380);
+  }
+  /* the ONE state transition for the collector: two cards go (they make ten) or hop back (they do not) */
+  function collect(i, j, force) {
+    if (!force && (mode !== 'play' || tut === 1)) return;
+    if (gone[i] || gone[j]) return;
+    clearTimers(); clearTimeout(tryT); sel = -1;
+    var a = R.cards[i], b = R.cards[j];
+    if (!isTen(a, b)) {
+      tryCards = [i, j]; misses++; Sfx.boing(); wobbleHedgy(); render(); Speaker.tell(COPY.notTen(a, b), null, '🤔');
+      tryT = setTimeout(function () { tryCards = null; render(); setTimers(); if (misses === 2) escalate(1); else if (misses >= 4) escalate(2); }, 1600);
+      return;
+    }
+    gone[i] = gone[j] = true; tens++; misses = 0; hintLevel = hintLevel > 2 ? 0 : Math.max(0, hintLevel - 1); marks = false;
+    var ce = cardEl(i), cj = cardEl(j), bd = $('bond').getBoundingClientRect();
+    if (ce && cj) { flyThing(String(a), ce.getBoundingClientRect(), bd, 40, 420); flyThing(String(b), cj.getBoundingClientRect(), bd, 40, 420); }
+    Sfx.note(tens * 2); Sfx.note(tens * 2 + 1);
+    if (!findPair(R.cards, gone)) { complete(); return; }
+    render(); Speaker.tell(COPY.bond(a, b), null, '🔟'); if (tut !== 1) setTimers();
+  }
+  /* basket full (or every pair collected): count up the tune, say the number friends, then celebrate */
+  function complete() {
+    mode = 'ending'; clearTimers(); hintLevel = 0; marks = false; render();
+    if (R.board) { Speaker.tell(COPY.allTens, null, '🔟🔟'); endT = setTimeout(finish, 1800); return; }
+    Speaker.tell(COPY.bond(R.k, R.need), null, '🔟');
+    var i, cs = document.querySelectorAll('#frame .c');
+    for (i = 0; i < 10; i++) (function (i) {
+      hopT.push(setTimeout(function () { var c = cs[i]; if (c) { c.classList.add('hop'); setTimeout(function () { c.classList.remove('hop'); }, 320); } Sfx.note(i); }, 250 + i * 170));
+    })(i);
+    endT = setTimeout(finish, 250 + 10 * 170 + 500);
+  }
+  function finish() {
+    if (mode !== 'ending') return;
+    var wasTut = tut; mode = 'celebrate'; clearTimers(); hintLevel = 0;
+    if (!wasTut) { done[ri] = true; addSticker(); }
+    render(); renderDots();
+    Sfx.chime(); confetti();
+    var b = $('bobo'); b.firstChild.innerHTML = hedgy('happy'); b.classList.add('cheer'); setTimeout(function () { b.firstChild.innerHTML = hedgy(); b.classList.remove('cheer'); }, 1200);
+    curTut = wasTut; nextT = setTimeout(advance, 3200);
+  }
+  function advance() {
+    if (mode !== 'celebrate') return;
+    if (curTut) { startLevel(true); return; }
+    ri++; if (ri >= 3) levelDone(); else startRound(true);
+  }
+  var STICK = ['🍏', '🧺', '🍎', '🌻', '🐞', '🍄', '🐦', '⭐', '🐇'], got = [];
+  function addSticker() { got.push(STICK[got.length % STICK.length]); }
+  function levelDone() {
+    $('stickers').textContent = got.join(' ');
+    clearAll(); mode = 'levelend'; Sfx.chime(); Speaker.tell(level === 4 ? COPY.done : COPY.strategy, null, '⭐⭐⭐'); $('levelend').hidden = false;
+    if (level < 4) level++;                       /* the last level simply repeats */
+    save();
+  }
+  function confetti() {
+    if (REDUCED) return;
+    var E = ['🎉', '⭐', '🍏', '✨'];
+    for (var i = 0; i < 24; i++) {
+      var c = el('div', 'confetti', E[i % E.length]); c.style.left = (Math.random() * 95) + 'vw'; document.body.appendChild(c);
+      (function (c) { var a = c.animate([{ transform: 'translateY(0) rotate(0)', opacity: 1 }, { transform: 'translateY(' + (window.innerHeight + 80) + 'px) rotate(' + (Math.random() * 540 - 270) + 'deg)', opacity: 1 }], { duration: 1000 + Math.random() * 250, delay: Math.random() * 200, easing: 'ease-in', fill: 'both' }); a.onfinish = function () { c.remove(); }; })(c);
+    }
+  }
+
+  /* ---------- rendering ---------- */
+  function renderDots() {
+    var d = $('dots').children, n = 0;
+    for (var i = 0; i < 3; i++) { d[i].className = done[i] ? 'on' : ''; if (done[i]) n++; }
+    $('dots').setAttribute('aria-label', n + ' of 3 stars. Grown-up corner: hold, or press Enter');
+  }
+  function miniDots(n, d) {
+    var m = el('div', 'mini'), i; m.style.setProperty('--d', d + 'px');
+    for (i = 0; i < 10; i++) m.appendChild(el('span', 'd' + (i < n ? ' on' : '')));
+    m.setAttribute('aria-hidden', 'true'); return m;
+  }
+  function renderStage() {
+    if (!R) return;
+    var st = $('stage'), fr = $('frame'), bd = $('board'), bond = $('bond'), i;
+    var aw = Math.max(200, (st.clientWidth || window.innerWidth - 24) - 24), ah = Math.max(140, (st.clientHeight || 300) - 24 - 56 - 12 - 30);
+    fr.hidden = R.board; bd.hidden = !R.board; bond.className = '';
+    var ending = mode === 'ending' || mode === 'celebrate';
+    if (R.board) {
+      var n = R.cards.length, cols = Math.ceil(n / 2), w = Math.max(48, Math.min(104, (aw - 8 * (cols - 1)) / cols)), h = Math.max(64, Math.min(132, (ah - 8) / 2));
+      size = Math.floor(Math.min(w, h));
+      bd.style.gridTemplateColumns = 'repeat(' + cols + ', ' + Math.floor(w) + 'px)'; bd.style.gridAutoRows = Math.floor(h) + 'px';
+      bd.innerHTML = '';
+      var glow = mode === 'play' && hintLevel >= 1 ? findPair(R.cards, gone) : null;
+      R.cards.forEach(function (v, i) {
+        var b = el('button', 'card' + (gone[i] ? ' gone' : '') + (sel === i ? ' sel' : '') + (tryCards && tryCards.indexOf(i) >= 0 ? ' try' : '') + (glow && ((hintLevel >= 2 && glow.indexOf(i) >= 0) || (hintLevel === 1 && i === glow[0])) ? ' hint' : ''));
+        b.appendChild(el('span', 'num', String(v))); b.firstChild.style.fontSize = Math.floor(Math.min(w, h) * .46) + 'px';
+        b.appendChild(miniDots(v, Math.max(6, Math.floor(w / 11))));
+        b.setAttribute('aria-label', WORDS[v] + (gone[i] ? ', collected' : ''));
+        b.tabIndex = gone[i] ? -1 : 0;
+        b.addEventListener('click', function () { tapCard(i); });
+        bd.appendChild(b);
+      });
+      var t = ''; for (i = 0; i < R.pairs; i++) t += i < tens ? '🔟' : '⬜';
+      bond.textContent = t; if (tens === R.pairs) bond.className = 'good';
+      paintHedgy(); return;
+    }
+    size = Math.floor(Math.max(48, Math.min(96, (aw - 24 - 8 * 4) / 5, (ah - 24 - 8) / 2)));
+    fr.style.gridTemplateColumns = 'repeat(5, ' + size + 'px)'; fr.style.gridAutoRows = size + 'px'; fr.innerHTML = '';
+    var showPoint = mode === 'play' && hintLevel === 1 && fillMode() && cnt < 10;
+    for (i = 0; i < 10; i++) {
+      var c = el('div', 'c'), isTry = i >= cnt && i < cnt + tryN;
+      c.style.fontSize = Math.round(size * .6) + 'px';
+      if (i < R.k) c.appendChild(el('span', 'it', '🍎'));
+      else if (i < cnt) { c.classList.add('add'); c.appendChild(el('span', 'it', '🍏')); }
+      else if (isTry) { c.classList.add('try'); c.appendChild(el('span', 'it', '🍏')); }
+      else {
+        c.classList.add('emp'); if (fillMode()) c.classList.add('pick1');
+        if (marks) { c.classList.add('num'); c.textContent = String(i - cnt + 1); c.style.fontSize = Math.round(size * .5) + 'px'; }
+        if (i === cnt && showPoint) { c.classList.add('next'); c.appendChild(el('div', 'point', '👆')); }
+      }
+      c.setAttribute('role', 'button'); c.tabIndex = 0;
+      c.setAttribute('aria-label', i < cnt ? 'Apple ' + (i + 1) : 'Empty space ' + (i + 1));
+      (function (i) {
+        c.addEventListener('click', function () { tapCell(i); });
+        c.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapCell(i); } });
+      })(i);
+      fr.appendChild(c);
+    }
+    if (ending) { bond.textContent = R.k + ' + ' + R.need + ' = 10'; bond.className = 'good'; }
+    else if (tryN) bond.textContent = cnt + ' + ' + tryN + ' = ' + (cnt + tryN) + (cnt + tryN > 10 ? '  ' + '🍏'.repeat(cnt + tryN - 10) : '');
+    else if (level === 3 && !fillMode()) bond.textContent = R.k + ' + ? = 10';
+    else bond.textContent = '';
+    paintHedgy();
+  }
+  function renderPal() {
+    var box = $('pal'); box.innerHTML = '';
+    if (!R || R.board || fillMode()) return;
+    var glow = mode === 'play' && hintLevel >= 2 ? R.need : -1;
+    R.opts.forEach(function (v) {
+      var b = el('button', 'pick' + (v === glow ? ' hint' : '') + (mode !== 'play' ? ' off' : ''));
+      if (level === 2) b.appendChild(miniDots(v, 0)); else b.textContent = String(v);
+      if (level === 2) b.firstChild.style.setProperty('--d', 'calc(var(--P) / 7.4)');
+      b.dataset.v = v; b.setAttribute('aria-label', WORDS[v]);
+      b.addEventListener('click', function () { tapPick(v, b); });
+      box.appendChild(b);
+    });
+  }
+  function render() { renderDots(); renderStage(); renderPal(); }
+
+  /* ---------- input ---------- */
+  function stopDemo() { if (!demoT) return; clearTimeout(demoT); demoT = null; hintLevel = 2; marks = true; setTimers(); }   /* a touch cancels the demo and counts as the child's move */
+  function tapCell(i) {
+    if (mode !== 'play') return;
+    if (tut === 1) { wobbleHedgy(); return; }
+    stopDemo();
+    if (i >= cnt) {
+      if (fillMode()) { put(1, true); return; }
+      Sfx.pop(); Speaker.say(WORDS[i - cnt + 1], null, '👆'); return;            /* levels 2-3: tapping an empty space counts it */
+    }
+    if (fillMode() && i >= R.k && i < cnt) { cnt--; Sfx.boing(); hintLevel = 0; marks = false; render(); setTimers(); }   /* everything is reversible: tap an added apple to take it out */
+  }
+  function tapPick(v, btn) {
+    if (mode !== 'play') return;
+    if (tut === 1) { wobbleHedgy(); return; }
+    stopDemo();
+    if (level === 3) Speaker.say(WORDS[v], null, '🔢');
+    put(v, false, false, btn);
+  }
+  function tapCard(i) {
+    if (mode !== 'play' || gone[i]) return;
+    if (tut === 1) { wobbleHedgy(); return; }
+    stopDemo();
+    if (sel === i) { sel = -1; Sfx.pop(); render(); return; }
+    if (sel < 0) { sel = i; Sfx.pop(); Speaker.say(WORDS[R.cards[i]], null, '👆'); render(); setTimers(); return; }
+    collect(sel, i);
+  }
+  function capReplay() { if (tut === 1) { wobbleHedgy(); return; } if (Speaker.last) Speaker.tell(Speaker.last, null, Speaker.lastPic); }
+  $('cap').addEventListener('click', capReplay);
+  $('cap').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); capReplay(); } });
+  document.addEventListener('pointerdown', function () { resumeAudio(); stopDemo(); }, true);
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  function pauseGame() {
+    if (tut === 1) { tutPaused = true; clearAll(); tut = 1; }
+    clearTimers(); clearTimeout(demoT); demoT = null; clearTimeout(tryT); tryN = 0; tryCards = null;
+    if (mode === 'resolve') { clearTimeout(resT); resT = null; mode = 'play'; }
+    if (mode === 'ending') { hopT.forEach(clearTimeout); hopT = []; clearTimeout(endT); endT = null; resumeAs = 'ending'; }
+    else if (mode === 'celebrate') { clearTimeout(nextT); nextT = null; resumeAs = 'celebrate'; }
+    Speaker.stop();
+  }
+  function resumeGame() {
+    if (tutPaused) { tutPaused = false; if (tutKind === 'board') startRound(true); else startTutorial(); return; }          /* hidden mid-demo: play the short demo again from the start */
+    if (resumeAs) { var ra = resumeAs; resumeAs = ''; if (ra === 'ending') endT = setTimeout(finish, 500); else nextT = setTimeout(advance, 1500); return; }   /* hidden during the count-up or the party: carry on from there */
+    if (mode !== 'play' || tut === 1) return;
+    render(); setTimers(); Speaker.tell(COPY.yours, null, '🧒');
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) pauseGame(); else { resumeAudio(); resumeGame(); } });
+  window.addEventListener('pagehide', function () { Speaker.stop(); });
+
+  /* ---------- buttons ---------- */
+  var home = $('home'), holdT = null, tapAt = 0, nudgeT = null;
+  function holdStart() { tapAt = Date.now(); home.classList.add('holding'); clearTimeout(holdT); holdT = setTimeout(function () { location.href = 'index.html'; }, HOLD_MS); }
+  function holdEnd() { home.classList.remove('holding'); clearTimeout(holdT); }
+  /* a quick tap does nothing on purpose (children), but it shows how to leave: the button fills while a hand + timer shows "keep holding" */
+  function nudgeHome() {
+    var r = home.getBoundingClientRect(), h = $('homehint');
+    h.style.left = r.left + 'px'; h.style.top = (r.bottom + 6) + 'px'; h.hidden = false;
+    home.classList.add('nudge'); clearTimeout(nudgeT);
+    nudgeT = setTimeout(function () { home.classList.remove('nudge'); h.hidden = true; }, HOLD_MS + 300);
+  }
+  home.addEventListener('pointerdown', holdStart);
+  home.addEventListener('pointerup', function () { var quick = Date.now() - tapAt < 450; holdEnd(); if (quick) nudgeHome(); });
+  ['pointerleave', 'pointercancel'].forEach(function (ev) { home.addEventListener(ev, holdEnd); });
+  home.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); location.href = 'index.html'; } });
+  $('bobo').addEventListener('click', boboTap);
+  $('say').addEventListener('click', sayAgain);
+  var armT = null;
+  $('again').addEventListener('click', function () {
+    if (mode !== 'play' || tut === 1) return;
+    var b = $('again');
+    if (!b.classList.contains('armed')) { b.classList.add('armed'); clearTimeout(armT); armT = setTimeout(function () { b.classList.remove('armed'); }, 2500); return; }
+    b.classList.remove('armed'); clearTimeout(armT); restartRound();
+  });
+  /* starting this one again: the same basket or board, with the instruction said again */
+  function restartRound() {
+    var keep = R; clearAll(); setRound(keep); mode = 'play'; hintLevel = 0;
+    var o = opening(); Speaker.tell(o[0], null, o[1]); render(); setTimers();
+  }
+  $('levelnext').addEventListener('click', function () { startLevel(); });
+  function howTo() { unlockAudio(); Speaker.init(); startTutorial(); }
+  $('how').addEventListener('click', howTo);
+  $('how2').addEventListener('click', howTo);
+  $('play').addEventListener('click', function () { unlockAudio(); Speaker.init(); startLevel(); });
+
+  /* ---------- grown-up corner: hold the star dots 2 s, answer a two-digit multiplication ---------- */
+  var pT = null, back = 'play';
+  function pStart() { clearTimeout(pT); pT = setTimeout(openGate, PARENT_MS); }
+  function pEnd() { clearTimeout(pT); }
+  $('dots').addEventListener('pointerdown', pStart);
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { $('dots').addEventListener(ev, pEnd); });
+  $('dots').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); openGate(); } });
+  function openGate() {
+    if (mode !== 'play') return;
+    back = mode; pauseGame(); mode = 'adult';
+    var a = 13 + Math.floor(Math.random() * 7), b = 7 + Math.floor(Math.random() * 6), right = a * b;
+    $('sum').textContent = 'What is ' + a + ' × ' + b + '?';
+    var opts = [right, right + 10, right - 10, right + 3, right - 7].sort(function () { return Math.random() - 0.5; }), box = $('sumopts'); box.innerHTML = '';
+    opts.forEach(function (v) {
+      var bt = el('button', 'opt', String(v));
+      bt.addEventListener('click', function () { $('gate').hidden = true; if (v === right) openParent(); else closeAdult(); });
+      box.appendChild(bt);
+    });
+    $('gate').hidden = false;
+  }
+  function closeAdult() {
+    $('gate').hidden = true; $('parent').hidden = true;
+    if (mode !== 'adult') { mode = 'play'; startRound(false); return; }
+    mode = back; resumeGame();                       /* carry on exactly where the round was */
+  }
+  function openParent() { voices(); $('parent').hidden = false; }
+  function voices() {
+    var box = $('s-voice'); box.innerHTML = '';
+    function add(label, on, fn) { var bt = el('button', on ? 'on' : '', label); bt.addEventListener('click', fn); box.appendChild(bt); }
+    Speaker.list.forEach(function (v) {
+      add('🔊 ' + v.name.replace(/\(.*\)/, '').trim().slice(0, 18), !Speaker.off && Speaker.voice === v, function () {
+        Speaker.off = false; Speaker.chosen = true; Speaker.voice = v; Speaker.gen++; speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance("Hi! I'm Hedgy. Let's fill the basket!"); u.voice = v; u.lang = 'en-US'; u.rate = 0.9; u.pitch = 1.15; speechSynthesis.speak(u); voices();
+      });
+    });
+    add('📝 Captions + sounds only', Speaker.off || !Speaker.voice, function () { Speaker.off = true; voices(); });
+  }
+  $('pdone').addEventListener('click', closeAdult);
+
+  var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (mode === 'play' || mode === 'celebrate' || mode === 'ending' || mode === 'resolve') render(); }, 120); });
+  Speaker.init(); paintHedgy(); renderDots();
+})();
+</script>
+</body>
+</html>

@@ -40,9 +40,10 @@ body {
 #home.nudge::after { height: 100%; transition: height 1.5s linear; }
 #homehint { position: fixed; z-index: 130; padding: 4px 12px; border-radius: 16px; background: var(--panel); border: 3px solid var(--gold-dark); font-size: 26px; line-height: 1.1; pointer-events: none; }
 #homehint[hidden] { display: none; }
-#dots { flex: 1; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 30px; min-height: var(--btn); }
+#dots { flex: 1; display: flex; justify-content: center; align-items: center; gap: 3px; font-size: min(30px, 6.4vw); min-width: 0; min-height: var(--btn); }
 #dots span { filter: grayscale(1); opacity: .35; transition: all .3s; }
 #dots span.on { filter: none; opacity: 1; transform: scale(1.15); }
+@media (max-width: 420px) { #dots span.on { transform: none; } }
 #bobo { width: 72px; height: 72px; font-size: 48px; border-color: var(--gold); background: #fff3d1; animation: bounce 8s infinite; }
 #bobo.cheer { animation: jump .5s 2; }
 :focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
@@ -59,7 +60,7 @@ body {
 /* the train: Hedgy drives, every wagon holds one thing */
 #stage { grid-area: stage; min-height: 0; display: grid; place-items: center; border-radius: 28px; background: linear-gradient(#cfeaff 0%, #eaf6ff 62%, #bfe3a0 62%, #9fd27f 100%); padding: 10px; }
 #stage { position: relative; }
-#stage::before { content: "🔁 ❓"; position: absolute; top: 8px; left: 8px; z-index: 3; padding: 2px 12px; border-radius: 16px; background: var(--panel); border: 3px solid var(--gold); font-weight: 900; font-size: 20px; pointer-events: none; }
+#stage::before { content: "🔁 ?"; position: absolute; top: 8px; left: 8px; z-index: 3; padding: 2px 12px; border-radius: 16px; background: var(--panel); border: 3px solid var(--gold); font-weight: 900; font-size: 20px; pointer-events: none; }
 #train { display: grid; justify-content: center; align-content: center; gap: 8px 8px; row-gap: 18px; }
 .w { position: relative; display: grid; place-items: center; line-height: 1; border-radius: 16px; border: 4px solid var(--line); border-bottom-width: 8px; background: var(--panel); cursor: default; transition: transform .15s, background .2s; }
 .w::after { content: ""; position: absolute; bottom: calc(var(--sz) * -.14); left: calc(var(--sz) * .14); width: calc(var(--sz) * .2); height: calc(var(--sz) * .2); border-radius: 50%; background: #5b5348; box-shadow: calc(var(--sz) * .46) 0 0 #5b5348; }
@@ -401,7 +402,7 @@ body {
     mode = 'play'; hintLevel = (level === 1 && ri === 0) ? 1 : 0;
     if (speak) {
       if (R.free) Speaker.tell(COPY.mine, null, '🧒🚂');
-      else Speaker.tell(COPY.find, function () { Speaker.tell(COPY.next, null, '👆❓'); }, '🔁');
+      else Speaker.tell(COPY.find, function () { Speaker.tell(COPY.next, null, '👆?'); }, '🔁');
     }
     render(); setTimers();
   }
@@ -415,11 +416,11 @@ body {
     function later(ms, f) { setTimeout(function () { if (ok()) f(); }, ms); }
     var b = $('bobo'); b.classList.add('cheer');
     Speaker.tell(COPY.meet, function () { b.classList.remove('cheer'); later(200, s2); }, '🚂');
-    function s2() { Speaker.tell(COPY.goal, function () { later(200, s2b); }, '🚂❓'); }
+    function s2() { Speaker.tell(COPY.goal, function () { later(200, s2b); }, '🚂?'); }
     function s2b() { marks = true; render(); Speaker.tell(COPY.find, function () { marks = false; render(); later(300, s3); }, '🔁'); }
     function s3() {
       var item = R.seq[active], pend = 2; function j() { if (--pend === 0) later(300, s4); }
-      Speaker.tell(COPY.next, j, '👆❓');
+      Speaker.tell(COPY.next, j, '👆?');
       ghostTap(palEl(item), function () { if (ok()) place(active, item, true); j(); });
     }
     function s4() { tut = 2; hintLevel = 1; render(); setTimers(); Speaker.tell(COPY.yours, null, '🧒'); }
@@ -429,7 +430,7 @@ body {
     if (R.free && n >= 2) return;                          /* nothing to solve when building freely */
     if (n <= hintLevel && n !== 3) return;
     hintLevel = Math.max(hintLevel, n);
-    if (hintLevel === 1) Speaker.tell(R.free ? COPY.mine : COPY.next, null, R.free ? '🧒🚂' : '👆❓');
+    if (hintLevel === 1) Speaker.tell(R.free ? COPY.mine : COPY.next, null, R.free ? '🧒🚂' : '👆?');
     else if (hintLevel === 2) { marks = true; Speaker.tell(COPY.see, null, '🔁'); }
     else { demo(); return; }
     render();
@@ -444,7 +445,7 @@ body {
     if (tut === 1) { wobbleHedgy(); return; }                  /* watching: a replay would cancel the demo */
     if (mode === 'play') {
       if (R.free) Speaker.tell(COPY.mine, null, '🧒🚂');
-      else Speaker.tell(COPY.find, function () { Speaker.tell(COPY.next, null, '👆❓'); }, '🔁');
+      else Speaker.tell(COPY.find, function () { Speaker.tell(COPY.next, null, '👆?'); }, '🔁');
     } else if (Speaker.last) Speaker.tell(Speaker.last, null, Speaker.lastPic);
   }
   /* The demo fills ONE wagon for the child, then hands control back. */

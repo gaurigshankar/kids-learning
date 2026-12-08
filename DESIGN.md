@@ -240,6 +240,13 @@ Weeks 1-2 were reviewed by an Opus design review and two Codex reviews (high rea
 - A touch cancels the L3 demo and counts as the child's move. Hiding the tab or opening the gate during the scripted tutorial restarts that short demo (never leaves a frozen game). Wrapped rows show a `↩` mark so the order reads as a path. In wide landscape the choices become a left tray.
 - Free building (level 4) never calls a train wrong: a full train that does not repeat gets one friendly nudge, then is celebrated anyway.
 
+**Number-bond and collector games (Make Ten)**
+- A ten-frame (two rows of five, filled top row first) is the picture for ten; the empty spaces are the answer. The same dot picture is used on the cards, so quantity is seen before a numeral is read.
+- Wrong choices are chosen on purpose (neighbours of the answer and the number already in the frame), and the sum is shown, not judged ("7 + 2 = 9", "Not ten yet!"); the apples hop back. Each choice set has exactly one right answer and every board is always finishable (`tools/verify-make-ten.mjs`).
+- The question mark in goal pills and captions is plain text (`?`), never the red `❓` emoji.
+- A demo (hint level 3) makes one move that leaves something for the child; when the next move would finish the round (a choice round, the last empty space, the last pair) the hand only points and hands control back. Any touch anywhere cancels it. Restarting a round keeps the same basket or board.
+- Check the top bar at 375 px wide: all five controls fit with no overflow (the star dots shrink; the buttons do not).
+
 **Process**
 - Before shipping an exercise, run an independent review (Codex at high reasoning effort, or an Opus design review) and list each finding with its disposition (fixed / deferred with reason / rejected with reason) in the PR. Treat the parent's real-iPad notes as the final gate before the next exercise.
 

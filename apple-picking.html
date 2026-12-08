@@ -39,9 +39,10 @@ body {
 #home.nudge::after { height: 100%; transition: height 1.5s linear; }
 #homehint { position: fixed; z-index: 130; padding: 4px 12px; border-radius: 16px; background: var(--panel); border: 3px solid var(--gold-dark); font-size: 26px; line-height: 1.1; pointer-events: none; }
 #homehint[hidden] { display: none; }
-#dots { flex: 1; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 30px; min-height: var(--btn); }
+#dots { flex: 1; display: flex; justify-content: center; align-items: center; gap: 3px; font-size: min(30px, 6.4vw); min-width: 0; min-height: var(--btn); }
 #dots span { filter: grayscale(1); opacity: .35; transition: all .3s; }
 #dots span.on { filter: none; opacity: 1; transform: scale(1.15); }
+@media (max-width: 420px) { #dots span.on { transform: none; } }
 #bobo { width: 72px; height: 72px; font-size: 48px; border-color: var(--gold); background: #fff3d1; animation: bounce 8s infinite; }
 #bobo.cheer { animation: jump .5s 2; }
 .ibtn.armed { border-color: var(--gold-dark); animation: pulse .6s infinite; }

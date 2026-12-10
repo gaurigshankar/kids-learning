@@ -10,7 +10,8 @@ Small, single-file HTML apps for learning math on an iPad. No build step, no dep
 - `counting-down.html` ("Berry Countdown"): kindergarten game, Week 2 of the home math club. A pile of berries, take 1 or 2, last berry wins, against Hedgy the hedgehog. A number line shows where you are and reveals the safe spots (3, 6, 9) later on. Same grown-up corner as Pick the Last Apple.
 - `pattern-train.html` ("Pattern Train"): kindergarten game, Week 3 of the home math club. Hedgy drives a train whose wagons repeat a pattern; fill the empty wagons, fix a gap in the middle, then build your own. A finished train plays as a tune with the repeating parts shaded. Same grown-up corner and voice picker.
 - `make-ten.html` ("Make Ten"): kindergarten game, Week 4 of the home math club. Hedgy's apple basket is a ten-frame; fill the empty spaces, pick the dots or number that make ten, then collect pairs of cards that make ten. Same grown-up corner and voice picker.
-- `index.html`: simple home page linking to all eight.
+- `secret-hoop.html` ("Secret Hoop"): kindergarten game, Week 5 of the home math club. Eight levels the child controls: sort by kind and by size (a clean first round skips ahead), a 2x2 grid of kind and size, find the rule from two filled hoops, make your own groups (Hedgy names the rule), a picture graph (most, fewest, how many more), counting questions (how many altogether), and last a mystery hoop with a secret rule. Spoken prompts, caption bar, hints and a guided first round; tests: `node tools/verify-secret-hoop.mjs`.
+- `index.html`: simple home page linking to all nine.
 
 ## Run locally
 

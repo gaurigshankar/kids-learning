@@ -63,10 +63,14 @@ body {
 #goal.good { border-color: var(--good); }
 #board { position: relative; display: grid; gap: 3px; padding: 6px; border-radius: 18px; background: #fff; box-shadow: 0 4px 0 #cfc6b0, 0 0 0 4px #e9e1cf; }
 .cell { position: relative; width: var(--cs); height: var(--cs); border-radius: 10px; display: grid; place-items: center; line-height: 1; font-size: calc(var(--cs) * .5); font-weight: 900; color: #3a2a00; }
-.cell.hz { border: 3px dashed var(--gold-dark); background: #fff4cf !important; cursor: pointer; }
+.cell { isolation: isolate; }
+.cell .sl { position: absolute; inset: 0; overflow: hidden; border-radius: 7px; z-index: -1; pointer-events: none; }
+.cell .sl i { position: absolute; display: grid; place-items: center; font-style: normal; line-height: 1; }
+.cell.hz .sl { opacity: .28; filter: grayscale(.4); }
+.cell.hz { border: 3px dashed var(--gold-dark); background: #fff9e6 !important; cursor: pointer; }
 .cell.hz.look { animation: pulse 1.1s infinite; }
 .cell.fl { background: #ffe08a !important; border-style: solid; box-shadow: 0 0 0 3px var(--gold); }
-.cell.pc { border: 3px solid rgba(255,255,255,.7); box-shadow: inset 0 -4px 0 rgba(0,0,0,.16); cursor: pointer; }
+.cell.pc { border: 4px solid var(--pcol, #fff); box-shadow: none; cursor: pointer; }
 .cell.pc.land { animation: hop .35s; }
 .cell .dot { width: 46%; height: 46%; border-radius: 50%; background: var(--gold); border: 3px solid var(--gold-dark); box-shadow: 0 0 0 4px rgba(246,185,59,.45); }
 .cell .dot.hint { animation: pulse .8s infinite; box-shadow: 0 0 0 7px var(--gold); }
@@ -929,12 +933,16 @@ body {
     var hintHole = step && !R.anchor && hintLevel >= 1 && (R.level === 8 ? sel === step.patch : sel === step.patch && !step.turns) ? step.hole : -1;
     for (y = 0; y < N; y++) for (x = 0; x < N; x++) {
       var k = x + ',' + y, hi = holeAt(x, y), cell = el('div', 'cell'); cell.dataset.c = k; cell.style.background = R.theme.bg[(x + y) % 2];
-      if (filled[k]) { cell.classList.add('pc'); cell.style.background = filled[k]; if (lastCells.indexOf(k) >= 0 && mode !== 'celebrate') cell.classList.add('land'); }
+      if (filled[k]) { cell.classList.add('pc'); cell.style.setProperty('--pcol', filled[k]); if (lastCells.indexOf(k) >= 0 && mode !== 'celebrate') cell.classList.add('land'); }
       else if (hi >= 0) {
         cell.classList.add('hz'); if (hi === flash || (flash === 0 && R.holes.length === 1)) cell.classList.add('fl');
         if (hi === hintHole) cell.classList.add('look');
         if (countShow) cell.textContent = String(R.holes[0].cells.filter(function (c) { return c[1] < y || (c[1] === y && c[0] <= x); }).length);
       }
+      var slice = el('span', 'sl'), big = el('i', '', R.theme.emoji), bs = N * cs + 3 * (N - 1);   /* one big picture, cut into the board's squares */
+      big.style.width = big.style.height = bs + 'px'; big.style.fontSize = Math.round(bs * 0.82) + 'px';
+      big.style.left = -(x * (cs + 3) + 3) + 'px'; big.style.top = -(y * (cs + 3) + 3) + 'px';
+      slice.appendChild(big); cell.appendChild(slice);
       if (dk[k]) { var dt = el('span', 'dot' + (k === hintDot ? ' hint' : '')); cell.appendChild(dt); }
       if (hi >= 0) { cell.setAttribute('role', 'button'); cell.tabIndex = 0; cell.setAttribute('aria-label', filled[k] ? 'patch: tap to take it back' : 'glowing space'); }
       (function (x, y) { cell.addEventListener('click', function () { tapCell(x, y); }); cell.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapCell(x, y); } }); })(x, y);

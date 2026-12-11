@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Picture Patches</title>
+<style>
+:root {
+  --bg: #fbf7ee; --panel: #ffffff; --ink: #26303b; --muted: #8a8272; --line: #e3dccb;
+  --accent: #1e5bd8; --good: #1e8e3e; --gold: #f6b93b; --gold-dark: #b07800; --sky: #4aa8e8;
+  --btn: 56px; --P: min(92px, calc((100vw - 60px) / 4)); --Q: min(60px, calc((100vw - 64px) / 5)); --safe-b: env(safe-area-inset-bottom, 0px);
+  box-sizing: border-box;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body {
+  position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; touch-action: manipulation;
+  background: var(--bg); color: var(--ink);
+  font-family: "Nunito", "Avenir Next", "Trebuchet MS", system-ui, sans-serif;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+#app {
+  height: 100vh; height: 100dvh; display: grid; gap: 8px; padding: calc(env(safe-area-inset-top, 0px) + 8px) max(12px, env(safe-area-inset-right, 0px)) calc(var(--safe-b) + 10px) max(12px, env(safe-area-inset-left, 0px));
+  grid-template-rows: auto auto 1fr auto; grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "cap" "stage" "pal";
+  max-width: 1200px; margin: 0 auto;
+}
+
+/* top bar */
+#top { grid-area: top; display: flex; align-items: center; gap: 8px; min-height: 64px; }
+.ibtn {
+  position: relative; overflow: hidden; width: var(--btn); height: var(--btn); border-radius: 50%; flex: none;
+  border: 3px solid var(--line); background: var(--panel); font-size: calc(var(--btn) * .5); line-height: 1; padding: 0;
+  display: grid; place-items: center; cursor: pointer; color: var(--ink);
+}
+.ibtn:active { transform: scale(.92); }
+.ibtn.armed { border-color: var(--gold-dark); animation: pulse .6s infinite; }
+#home::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(30,91,216,.3); }
+#home.holding::after { height: 100%; transition: height 1.5s linear; }
+#home.nudge { border-color: var(--gold-dark); }
+#home.nudge::after { height: 100%; transition: height 1.5s linear; }
+#homehint { position: fixed; z-index: 130; padding: 4px 12px; border-radius: 16px; background: var(--panel); border: 3px solid var(--gold-dark); font-size: 26px; line-height: 1.1; pointer-events: none; }
+#homehint[hidden] { display: none; }
+#dots { flex: 1; display: flex; justify-content: center; align-items: center; gap: 3px; font-size: min(30px, 6.4vw); min-width: 0; min-height: var(--btn); }
+#dots span { filter: grayscale(1); opacity: .35; transition: all .3s; }
+#dots span.on { filter: none; opacity: 1; transform: scale(1.15); }
+@media (max-width: 420px) { #dots span.on { transform: none; } }
+#bobo { width: 72px; height: 72px; font-size: 48px; border-color: var(--gold); background: #fff3d1; animation: bounce 8s infinite; }
+#bobo.cheer { animation: jump .5s 2; }
+:focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
+.hgm { display: inline-block; width: 1em; height: 1em; line-height: 0; vertical-align: middle; }
+.hg { display: block; width: 100%; height: 100%; }
+
+/* caption: the spoken line, written and pictured, tap to hear it again */
+#cap { grid-area: cap; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 14px; background: var(--panel); border: 3px solid var(--line); border-radius: 24px; cursor: pointer; font-size: 20px; font-weight: 800; line-height: 1.15; }
+#cpic { font-size: 26px; white-space: nowrap; }
+#ctxt { flex: 1; min-width: 0; }
+#ghost { position: fixed; z-index: 120; font-size: 52px; line-height: 1; pointer-events: none; opacity: .9; transform-origin: 30% 10%; }
+#ghost[hidden] { display: none; }
+
+/* the stage: Hedgy's picture, a board of squares with glowing spaces */
+#stage { grid-area: stage; position: relative; min-height: 0; display: flex; align-items: center; justify-content: center; border-radius: 28px; background: linear-gradient(#cfe8f7 0%, #e8f5fb 55%, #d3ecbd 100%); padding: 46px 10px 10px; }
+#goal { position: absolute; top: 8px; left: 8px; z-index: 3; padding: 2px 12px; border-radius: 16px; background: var(--panel); border: 3px solid var(--gold); font-weight: 900; font-size: 20px; pointer-events: none; }
+#goal.good { border-color: var(--good); }
+#board { position: relative; display: grid; gap: 3px; padding: 6px; border-radius: 18px; background: #fff; box-shadow: 0 4px 0 #cfc6b0, 0 0 0 4px #e9e1cf; }
+.cell { position: relative; width: var(--cs); height: var(--cs); border-radius: 10px; display: grid; place-items: center; line-height: 1; font-size: calc(var(--cs) * .5); font-weight: 900; color: #3a2a00; }
+.cell { isolation: isolate; }
+.cell { --b: 0px; }
+.cell.hz { --b: 3px; }
+.cell.pc { --b: 4px; }
+.cell .sl { position: absolute; inset: calc(var(--b) * -1); overflow: hidden; border-radius: 7px; z-index: -1; pointer-events: none; }
+.cell .sl i { position: absolute; display: grid; place-items: center; font-style: normal; line-height: 1; }
+.cell.hz .sl { opacity: .28; filter: grayscale(.4); }
+.cell.hz { border: 3px dashed var(--gold-dark); background: #fff9e6 !important; cursor: pointer; }
+.cell.hz.look { animation: pulse 1.1s infinite; }
+.cell.fl { background: #ffe08a !important; border-style: solid; box-shadow: 0 0 0 3px var(--gold); }
+.cell.pc { border: 4px solid var(--pcol, #fff); box-shadow: none; cursor: pointer; }
+.cell.pc.land { animation: hop .35s; }
+.cell .dot { width: 46%; height: 46%; border-radius: 50%; background: var(--gold); border: 3px solid var(--gold-dark); box-shadow: 0 0 0 4px rgba(246,185,59,.45); }
+.cell .dot.hint { animation: pulse .8s infinite; box-shadow: 0 0 0 7px var(--gold); }
+.cell .point { right: -6px; bottom: -8px; }
+.reward { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--cs) * 2.2); pointer-events: none; animation: pop .6s; z-index: 4; filter: drop-shadow(0 4px 6px rgba(0,0,0,.3)); }
+.point { position: absolute; right: -8px; bottom: -4px; font-size: 34px; line-height: 1; animation: point .9s infinite; pointer-events: none; z-index: 5; }
+/* patches: little grids of squares. The tray shows each patch the way it faces now. */
+.patch { display: grid; gap: 2px; place-content: center; pointer-events: none; }
+.patch i { display: block; border-radius: 5px; border: 2px solid rgba(255,255,255,.75); box-shadow: inset 0 -3px 0 rgba(0,0,0,.16); position: relative; }
+.patch i.o::after { content: ""; position: absolute; left: 22%; top: 22%; width: 56%; height: 56%; border-radius: 50%; background: var(--gold); border: 2px solid var(--gold-dark); }
+.pick .patch { transform-origin: 50% 50%; }
+.pick.turning .patch { animation: turnin .45s ease-out; }
+.pick.ret { animation: wob .4s 2; }
+.pick.flipdemo .patch { animation: flipx 1s ease-in-out; }
+.pick.turn { border-color: var(--accent); color: var(--accent); font-size: calc(var(--P) * .62); font-weight: 900; background: #eef3fb; }
+.pick.turn.dim { opacity: .55; }
+.pick .arrows { position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; font-size: 16px; color: var(--accent); line-height: 1; }
+.mini { display: inline-grid; gap: 2px; vertical-align: middle; margin-left: 8px; }
+.mini i { display: block; width: 26px; height: 26px; border-radius: 6px; background: var(--gold); border: 3px solid var(--gold-dark); }
+@keyframes turnin { from { transform: rotate(-90deg); } to { transform: rotate(0); } }
+@keyframes flipx { 0% { transform: none; } 45% { transform: scaleX(-1); } 70% { transform: scaleX(-1) translateY(-6px); } 100% { transform: none; } }
+@keyframes pop { 0% { transform: scale(.2); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
+
+/* choices */
+#pal { grid-area: pal; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; min-height: 96px; }
+#pal:empty { display: none; }
+.pick { position: relative; width: var(--P); height: var(--P); border-radius: 26px; border: 4px solid var(--line); background: var(--panel); font: inherit; color: var(--ink); line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.pick.sm { width: var(--Q); height: var(--Q); border-radius: 18px; }
+.pick:active { transform: scale(.93); }
+.pick.sel { border-color: var(--accent); box-shadow: 0 0 0 4px #bcd0f7; }
+.pick.hint { border-color: var(--gold-dark); box-shadow: 0 0 0 5px var(--gold); animation: pulse 1s infinite; }
+.pick.gone { visibility: hidden; pointer-events: none; }
+.pick.off { opacity: .5; pointer-events: none; }
+
+/* overlays */
+.overlay { position: fixed; inset: 0; z-index: 200; background: #fbf7ee; background: color-mix(in srgb, var(--bg) 94%, transparent); display: grid; place-items: center; align-content: center; gap: 18px; text-align: center; padding: 16px; }
+.overlay[hidden] { display: none; }
+.bigplay { width: 168px; height: 168px; border-radius: 50%; border: 0; background: var(--good); color: #fff; font-size: 84px; box-shadow: 0 10px 0 #136b2c; cursor: pointer; display: grid; place-items: center; padding: 0 0 0 10px; animation: pulse 1.2s infinite; }
+.bigplay:active { transform: translateY(6px); box-shadow: 0 4px 0 #136b2c; }
+.overlay .mascot { font-size: 96px; line-height: 1; }
+.overlay .stickers { font-size: 40px; max-width: 90vw; word-spacing: 6px; }
+.overlay .stars { font-size: 64px; letter-spacing: 6px; }
+.confetti { position: fixed; top: -40px; z-index: 150; pointer-events: none; font-size: 32px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.howbtn { width: 72px; height: 72px; font-size: 40px; margin-top: 6px; }
+/* grown-up corner */
+.adult { font-size: 20px; }
+.adult h2 { margin: 0; font-size: 24px; }
+.adult .grp { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.adult .grp button, .adult .opt {
+  min-width: 64px; min-height: 56px; padding: 0 16px; font: inherit; font-weight: 800; color: var(--ink);
+  background: var(--panel); border: 3px solid var(--line); border-radius: 16px; cursor: pointer;
+}
+.adult .grp button.on { border-color: var(--accent); background: #e6eefc; background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.adult .note { color: var(--muted); font-size: 16px; max-width: 460px; }
+
+@keyframes wob { 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+@keyframes pulse { 50% { transform: scale(1.05); } }
+@keyframes bounce { 0%, 90%, 100% { transform: none; } 94% { transform: translateY(-8px); } 97% { transform: none; } }
+@keyframes jump { 50% { transform: translateY(-14px) scale(1.1); } }
+@keyframes hop { 50% { transform: translateY(-18px) scale(1.12); } }
+@keyframes point { 50% { transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  #bobo, #bobo.cheer, .cell.hz.look, .cell.pc.land, .pick.hint, .point, .bigplay, .ibtn.armed, .pick.turning .patch, .pick.ret, .pick.flipdemo .patch, .reward, .cell .dot.hint { animation: none; }
+  .pick.hint { box-shadow: 0 0 0 6px var(--gold-dark); }
+  .cell.hz.look { outline: 5px solid var(--gold-dark); outline-offset: 1px; }
+  #ghost { transition: none !important; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #top { min-height: 56px; } #cap { min-height: 40px; font-size: 18px; } #cpic { font-size: 22px; }
+  :root { --P: 72px; --Q: 52px; } #pal { min-height: 76px; }
+  #stage { padding-top: 40px; }
+}
+@media (orientation: portrait) and (max-height: 640px) { #stage { padding-top: 42px; } }
+@media (min-width: 700px) { :root { --btn: 64px; } }
+/* wide landscape: the patches become a tray on the left and the board keeps the full height */
+@media (orientation: landscape) and (min-aspect-ratio: 115/100) {
+  #app { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto 1fr; grid-template-areas: "top top" "cap cap" "pal stage"; }
+  #pal { display: grid; grid-template-columns: repeat(var(--pc, 2), auto); align-content: center; justify-content: center; min-height: 0; }
+  :root { --P: min(84px, 18vh); --Q: min(56px, 13vh); }
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <button class="ibtn" id="home" aria-label="Hold to go home">🏠</button>
+    <div id="dots" role="button" tabindex="0" aria-label="0 of 3 stars. Grown-up corner: hold, or press Enter"><span>⭐</span><span>⭐</span><span>⭐</span></div>
+    <button class="ibtn" id="say" aria-label="Say it again">🔊</button>
+    <button class="ibtn" id="again" aria-label="Start this one again">🔄</button>
+    <button class="ibtn" id="bobo" aria-label="Help"><span class="hgm"></span></button>
+  </div>
+  <div id="cap" role="button" tabindex="0" aria-label="Say it again"><span id="cpic"></span><span id="ctxt"></span><span aria-hidden="true">🔊</span></div>
+  <div id="stage">
+    <div id="goal">🧩</div>
+    <div id="board" role="group" aria-label="Hedgy's picture"></div>
+  </div>
+  <div id="pal" role="group" aria-label="Patches"></div>
+</div>
+
+<div class="overlay" id="cover">
+  <div class="mascot"><span class="hgm"></span><span class="mini" style="grid-template-columns: repeat(2, 26px)"><i></i><i></i><i style="grid-column: 1"></i></span></div>
+  <button class="bigplay" id="play" aria-label="Play">▶</button>
+  <button class="ibtn howbtn" id="how" aria-label="Show me how to play">👀</button>
+</div>
+<div class="overlay" id="levelend" hidden>
+  <div class="mascot"><span class="hgm happy"></span></div>
+  <div class="stars">⭐⭐⭐</div>
+  <div class="stickers" id="stickers" aria-hidden="true"></div>
+  <button class="bigplay" id="levelnext" aria-label="Next">▶</button>
+  <button class="ibtn howbtn" id="how2" aria-label="Show me how to play">👀</button>
+</div>
+<div class="overlay adult" id="gate" hidden role="dialog" aria-label="Grown-ups only">
+  <h2>Grown-ups only</h2>
+  <div id="sum"></div>
+  <div class="grp" id="sumopts"></div>
+</div>
+<div class="overlay adult" id="parent" hidden role="dialog" aria-label="Grown-up settings">
+  <h2>Grown-up corner</h2>
+  <div>Voice (tap to listen)</div><div class="grp" id="s-voice"></div>
+  <div class="note">If no friendly voice is installed, the game uses captions and sounds. Settings last until the page is closed.</div>
+  <button class="opt" id="pdone">Done</button>
+</div>
+<div id="ghost" hidden aria-hidden="true">👆</div>
+<div id="homehint" hidden aria-hidden="true">👆 ⏳</div>
+<div class="sr" id="live" aria-live="polite"></div>
+
+<script>
+(function () {
+
+  var $ = function (id) { return document.getElementById(id); };
+  var REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', function (e) { REDUCED = e.matches; }); } catch (e) {}
+
+  /* Hedgy: one hand-drawn inline SVG used everywhere (no emoji hedgehog, so it looks the same on every device) */
+  function hedgy(mood) {
+    var eyes = mood === 'happy'
+      ? '<path d="M23 43 Q26 39.5 29 43 M35 43 Q38 39.5 41 43" stroke="#26303b" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
+      : '<circle cx="26" cy="43" r="2.8" fill="#26303b"/><circle cx="38" cy="43" r="2.8" fill="#26303b"/><circle cx="27" cy="42" r="0.9" fill="#fff"/><circle cx="39" cy="42" r="0.9" fill="#fff"/>';
+    var mouth = mood === 'happy' ? '<path d="M26 52 Q32 60 38 52 Z" fill="#c4584a" stroke="#26303b" stroke-width="1.6" stroke-linejoin="round"/>' : '<path d="M27 53 Q32 57.5 37 53" stroke="#26303b" stroke-width="2" fill="none" stroke-linecap="round"/>';
+    return '<svg class="hg" viewBox="0 0 64 64" aria-hidden="true"><path d="M5 42 L8 24 L15 31 L17 14 L25 24 L32 9 L39 24 L47 14 L49 31 L56 24 L59 42 Z" fill="#5d3f27"/><ellipse cx="32" cy="43" rx="27" ry="18" fill="#7d5636"/><circle cx="16" cy="34" r="4.5" fill="#f1cfa4"/><circle cx="48" cy="34" r="4.5" fill="#f1cfa4"/><ellipse cx="32" cy="47" rx="18" ry="14.5" fill="#f1cfa4"/>' + eyes + '<circle cx="21" cy="49" r="3" fill="#f4a3a0" opacity=".7"/><circle cx="43" cy="49" r="3" fill="#f4a3a0" opacity=".7"/><ellipse cx="32" cy="48.5" rx="3.4" ry="2.6" fill="#26303b"/>' + mouth + '</svg>';
+  }
+  function paintHedgy() { var l = document.querySelectorAll('.hgm'), i; for (i = 0; i < l.length; i++) l[i].innerHTML = hedgy(l[i].classList.contains('happy') ? 'happy' : ''); }
+
+  /* LOGIC:BEGIN (pure game logic; tools/verify-picture-patches.mjs runs this exact block) */
+  /* Finish the picture with patches. A patch is a set of unit squares; it may be TURNED (quarter turns) but never flipped.
+       1 one patch fits as it is, 2 one patch needs one turn, 3 two spaces and two patches, 4 how many turns? (pick 1, 2 or 3),
+       5 two patches fill one space (anchor dots), 6 a patch and its mirror image (only one can be turned to fit),
+       7 count the squares, then pick the patch of the same size that fills it, 8 one patch, three spaces: which one does it fill?,
+       9 four patches fill a whole shape (anchor dots). Every round has exactly one right answer (tools/verify-picture-patches.mjs). */
+  var SHAPES = {
+    mono: [[0, 0]], domino: [[0, 0], [1, 0]], i3: [[0, 0], [1, 0], [2, 0]], l3: [[0, 0], [0, 1], [1, 1]],
+    o4: [[0, 0], [1, 0], [0, 1], [1, 1]], t4: [[0, 0], [1, 0], [2, 0], [1, 1]], l4: [[0, 0], [0, 1], [0, 2], [1, 2]], j4: [[1, 0], [1, 1], [1, 2], [0, 2]],
+    s4: [[1, 0], [2, 0], [0, 1], [1, 1]], z4: [[0, 0], [1, 0], [1, 1], [2, 1]], i4: [[0, 0], [1, 0], [2, 0], [3, 0]],
+    p5: [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2]], l5: [[0, 0], [0, 1], [0, 2], [0, 3], [1, 3]], u5: [[0, 0], [2, 0], [0, 1], [1, 1], [2, 1]],
+    t5: [[0, 0], [1, 0], [2, 0], [1, 1], [1, 2]], v5: [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2]], w5: [[0, 0], [0, 1], [1, 1], [1, 2], [2, 2]],
+    r6: [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]], t6: [[0, 0], [1, 0], [2, 0], [1, 1], [1, 2], [1, 3]], l6: [[0, 0], [0, 1], [0, 2], [0, 3], [1, 3], [2, 3]]
+  };
+  var THEMES = [
+    { emoji: '🐟', acc: '#f59e0b', bg: ['#bfe3f7', '#d6eefb'] }, { emoji: '🪁', acc: '#8b5cf6', bg: ['#cfe8f7', '#e3f2fb'] },
+    { emoji: '🚀', acc: '#3b82f6', bg: ['#d9d4f5', '#e8e4fa'] }, { emoji: '⛵', acc: '#14b8a6', bg: ['#c4e7f2', '#d9f0f7'] },
+    { emoji: '🌳', acc: '#65a30d', bg: ['#d3ecbd', '#e4f4d3'] }, { emoji: '🐢', acc: '#16a34a', bg: ['#cdeccf', '#e0f4e1'] },
+    { emoji: '🦋', acc: '#ec4899', bg: ['#f3d6ea', '#f9e6f3'] }
+  ];
+  var PIECE_COLOURS = ['#f59e0b', '#3b82f6', '#16a34a', '#8b5cf6', '#14b8a6', '#ec4899'];
+  var ROUNDS = {};
+  [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(function (l) { ROUNDS[l] = [{}, {}, {}]; });
+  var BOARD = { 1: 3, 2: 3, 3: 4, 4: 4, 5: 4, 6: 4, 7: 4, 8: 5, 9: 4 };
+  function shuffle(a, rnd) { var r = a.slice(), i, j, t; for (i = r.length - 1; i > 0; i--) { j = Math.floor(rnd() * (i + 1)); t = r[i]; r[i] = r[j]; r[j] = t; } return r; }
+  function pick(a, rnd) { return a[Math.floor(rnd() * a.length)]; }
+  function norm(c) {
+    var mx = Infinity, my = Infinity;
+    c.forEach(function (p) { if (p[0] < mx) mx = p[0]; if (p[1] < my) my = p[1]; });
+    return c.map(function (p) { return [p[0] - mx, p[1] - my]; }).sort(function (a, b) { return a[1] - b[1] || a[0] - b[0]; });
+  }
+  function rot1(c) { return norm(c.map(function (p) { return [-p[1], p[0]]; })); }        /* one quarter turn clockwise (the screen's y points down) */
+  function rotN(c, n) { var r = norm(c), i, k = ((n % 4) + 4) % 4; for (i = 0; i < k; i++) r = rot1(r); return r; }
+  function flip(c) { return norm(c.map(function (p) { return [-p[0], p[1]]; })); }          /* the mirror image: NOT a turn */
+  function key(c) { return norm(c).map(function (p) { return p[0] + ',' + p[1]; }).join(';'); }
+  function turnsNeeded(p, h) { var k, hk = key(h); for (k = 0; k < 4; k++) if (key(rotN(p, k)) === hk) return k; return -1; }   /* quarter turns that make p the same as h, or -1 */
+  function orients(c) { var s = {}, k; for (k = 0; k < 4; k++) s[key(rotN(c, k))] = 1; return Object.keys(s).length; }
+  function size(c) { var w = 0, h = 0; c.forEach(function (p) { if (p[0] + 1 > w) w = p[0] + 1; if (p[1] + 1 > h) h = p[1] + 1; }); return [w, h]; }
+  function shift(c, dx, dy) { return c.map(function (p) { return [p[0] + dx, p[1] + dy]; }); }
+  function inBoard(c, N) { return c.every(function (p) { return p[0] >= 0 && p[1] >= 0 && p[0] < N && p[1] < N; }); }
+  function put(c, N, rnd) { var s = size(c), dx = Math.floor(rnd() * (N - s[0] + 1)), dy = Math.floor(rnd() * (N - s[1] + 1)); return shift(c, dx, dy); }
+  function cellKeys(c) { var o = {}; c.forEach(function (p) { o[p[0] + ',' + p[1]] = 1; }); return o; }
+  function overlaps(a, b) { var kb = cellKeys(b); return a.some(function (p) { return kb[p[0] + ',' + p[1]]; }); }
+  function touches(a, b) {   /* share an edge, or overlap */
+    var kb = cellKeys(b);
+    return a.some(function (p) { return kb[p[0] + ',' + p[1]] || kb[(p[0] + 1) + ',' + p[1]] || kb[(p[0] - 1) + ',' + p[1]] || kb[p[0] + ',' + (p[1] + 1)] || kb[p[0] + ',' + (p[1] - 1)]; });
+  }
+  function connected(c) {
+    var ks = cellKeys(c), seen = {}, st = [c[0]], n = 0;
+    while (st.length) { var p = st.pop(), k = p[0] + ',' + p[1]; if (seen[k] || !ks[k]) continue; seen[k] = 1; n++; st.push([p[0] + 1, p[1]], [p[0] - 1, p[1]], [p[0], p[1] + 1], [p[0], p[1] - 1]); }
+    return n === c.length;
+  }
+  /* every way to cover a region exactly with the given pieces (turns allowed, no flips); counts DIFFERENT finished pictures, capped at `cap` */
+  function tilings(region, pieces, cap) {
+    var rs = cellKeys(region), cells = region.slice().sort(function (a, b) { return a[1] - b[1] || a[0] - b[0]; }), occ = {}, used = pieces.map(function () { return false; }), placed = [], sols = {}, n = 0, total = 0;
+    pieces.forEach(function (p) { total += p.length; });
+    if (total !== region.length) return 0;
+    var ors = pieces.map(function (p) { var s = {}, o = []; [0, 1, 2, 3].forEach(function (k) { var r = rotN(p, k), kk = key(r); if (!s[kk]) { s[kk] = 1; o.push(r); } }); return o; });
+    function rec() {
+      if (n >= (cap || 2)) return;
+      var f = null, i;
+      for (i = 0; i < cells.length; i++) if (!occ[cells[i][0] + ',' + cells[i][1]]) { f = cells[i]; break; }
+      if (!f) { var sg = placed.map(function (c) { return key(c) + '@' + c.map(function (p) { return p[0] + ',' + p[1]; }).sort().join(';'); }).sort().join('|'); if (!sols[sg]) { sols[sg] = 1; n++; } return; }
+      var seenKey = {};
+      for (i = 0; i < pieces.length; i++) {
+        if (used[i]) continue;
+        var pk = key(pieces[i]); if (seenKey[pk]) continue; seenKey[pk] = 1;
+        ors[i].forEach(function (o) {
+          var c = shift(o, f[0] - o[0][0], f[1] - o[0][1]);
+          if (!c.every(function (p) { var k = p[0] + ',' + p[1]; return rs[k] && !occ[k]; })) return;
+          c.forEach(function (p) { occ[p[0] + ',' + p[1]] = 1; }); used[i] = true; placed.push(c);
+          rec();
+          placed.pop(); used[i] = false; c.forEach(function (p) { delete occ[p[0] + ',' + p[1]]; });
+        });
+      }
+    }
+    rec(); return n;
+  }
+  /* one solution of a region (used for hints and the dead-end check): [{ piece index, cells }] or null */
+  function solve(region, pieces) {
+    var rs = cellKeys(region), cells = region.slice().sort(function (a, b) { return a[1] - b[1] || a[0] - b[0]; }), occ = {}, used = pieces.map(function () { return false; }), placed = [], out = null;
+    var total = 0; pieces.forEach(function (p) { total += p.length; }); if (total !== region.length) return null;
+    function rec() {
+      if (out) return;
+      var f = null, i;
+      for (i = 0; i < cells.length; i++) if (!occ[cells[i][0] + ',' + cells[i][1]]) { f = cells[i]; break; }
+      if (!f) { out = placed.slice(); return; }
+      for (i = 0; i < pieces.length; i++) {
+        if (used[i]) continue;
+        for (var k = 0; k < 4; k++) {
+          var o = rotN(pieces[i], k), c = shift(o, f[0] - o[0][0], f[1] - o[0][1]);
+          if (!c.every(function (p) { var kk = p[0] + ',' + p[1]; return rs[kk] && !occ[kk]; })) continue;
+          c.forEach(function (p) { occ[p[0] + ',' + p[1]] = 1; }); used[i] = true; placed.push({ i: i, cells: c, rot: k });
+          rec();
+          placed.pop(); used[i] = false; c.forEach(function (p) { delete occ[p[0] + ',' + p[1]]; });
+          if (out) return;
+        }
+      }
+    }
+    rec(); return out;
+  }
+  function theme(level, ri) { return THEMES[(level * 3 + ri) % THEMES.length]; }
+  var uid = 0;
+  function mkPatch(shape, cells, ci) { return { id: ++uid, shape: shape, cells: norm(cells), ci: ci || 0 }; }
+  function turned(H, rnd) { var r, k = 0; for (r = 0; r < 20; r++) { k = 1 + Math.floor(rnd() * 3); if (key(rotN(H, k)) !== key(H)) return rotN(H, k); } return rotN(H, 1); }   /* a turn that really changes the way it faces */
+  function otherShapes(h, names, rnd, n, areaSame) {                      /* n shapes that are NOT the same as h under turning (a mirror image is allowed) */
+    var out = [], hk = norm(h), pool = shuffle(names, rnd), i;
+    for (i = 0; i < pool.length && out.length < n; i++) { var s = SHAPES[pool[i]]; if (turnsNeeded(s, hk) >= 0) continue; if (areaSame && s.length !== hk.length) continue; out.push(pool[i]); }
+    return out;
+  }
+  var CHIRAL = ['l4', 'j4', 's4', 'z4'], ONE_TURN = ['l3', 't4', 'l4', 'j4', 's4', 'z4', 'i3', 'domino'], ALL_SMALL = ['mono', 'domino', 'i3', 'l3', 'o4', 't4', 'l4', 'j4', 's4', 'z4', 'i4'];
+  var PENTA = ['p5', 'l5', 'u5', 't5', 'v5', 'w5'], HEXA = ['r6', 't6', 'l6'];
+  function base(level, ri) { return { level: level, ri: ri, N: BOARD[level], theme: theme(level, ri), exact: level !== 5 && level !== 9, turns: level >= 2 && level !== 4 && level !== 8, anchor: level === 5 || level === 9, holes: [], patches: [], ask: null }; }
+
+  function makeRound(level, ri, rnd) {
+    var R = base(level, ri), N = R.N, nm, H, p, k, decs, g, tries;
+    if (level === 1) {                                              /* one patch that fits as it is; the others are clearly a different size */
+      nm = ['domino', 'mono', 'domino'][ri]; H = SHAPES[nm];
+      var hc = put(ri === 2 ? rotN(H, 1) : H, N, rnd); R.holes = [{ cells: hc }];
+      R.patches = shuffle([mkPatch(nm, ri === 2 ? rotN(H, 1) : H)].concat(otherShapes(H, ['i3', 'l3', 'domino', 'mono'], rnd, 2, false).filter(function (s) { return SHAPES[s].length !== H.length; }).slice(0, 2).map(function (s) { return mkPatch(s, SHAPES[s]); })), rnd);
+      while (R.patches.length < 3) R.patches.push(mkPatch('i3', SHAPES.i3));
+      R.answer = { id: R.patches.filter(function (q) { return q.shape === nm; })[0].id, turns: 0, hole: 0 };
+      return R;
+    }
+    if (level === 2) {                                              /* one patch that needs exactly one turn */
+      nm = pick(['l3', 'i3', 'l3'], rnd); H = SHAPES[nm]; p = rotN(H, 3);
+      R.holes = [{ cells: put(H, N, rnd) }];
+      decs = otherShapes(H, ['mono', 'domino', 'i3', 'l3', 'o4', 't4'], rnd, 2, false);
+      var cp = mkPatch(nm, p); R.patches = shuffle([cp].concat(decs.map(function (s) { return mkPatch(s, rotN(SHAPES[s], Math.floor(rnd() * 4))); })), rnd);
+      R.answer = { id: cp.id, turns: 1, hole: 0 };
+      return R;
+    }
+    if (level === 3) {                                              /* two spaces, two patches: one fits as it is, the other needs a turn */
+      for (tries = 0; tries < 400; tries++) {
+        var n1 = pick(['domino', 'l3', 'i3'], rnd), n2 = pick(['l3', 'i3', 't4'], rnd);
+        if (turnsNeeded(SHAPES[n1], SHAPES[n2]) >= 0) continue;
+        var h1 = put(SHAPES[n1], N, rnd), t2 = 1 + Math.floor(rnd() * 3), h2 = put(SHAPES[n2], N, rnd);
+        if (touches(h1, h2)) continue;
+        var q2 = rotN(SHAPES[n2], 4 - t2); if (key(q2) === key(SHAPES[n2])) continue;
+        var a = mkPatch(n1, SHAPES[n1]), b = mkPatch(n2, q2);
+        R.holes = [{ cells: h1 }, { cells: h2 }]; R.patches = shuffle([a, b], rnd);
+        R.answer = { map: [[a.id, 0, 0], [b.id, t2, 1]] }; return R;
+      }
+    }
+    if (level === 4) {                                              /* how many turns? one, two or three */
+      nm = pick(['l3', 't4', 'l4', 'j4'], rnd); H = SHAPES[nm]; k = 1 + (ri + Math.floor(rnd() * 3)) % 3;
+      p = rotN(H, 4 - k);
+      R.holes = [{ cells: put(H, N, rnd) }]; var cp4 = mkPatch(nm, p); R.patches = [cp4];
+      R.ask = { kind: 'turns', choices: [1, 2, 3], answer: k };
+      R.answer = { id: cp4.id, turns: k, hole: 0 }; return R;
+    }
+    if (level === 5) {                                              /* two patches fill one space: exactly one way */
+      for (tries = 0; tries < 800; tries++) {
+        var A = pick(['domino', 'i3', 'l3', 't4', 'l4', 'o4'], rnd), B = pick(['domino', 'i3', 'l3', 't4', 'l4', 's4'], rnd);
+        if (A === B) continue;                                         /* two patches of one shape could swap places: two finished pictures */
+        var ca = put(rotN(SHAPES[A], Math.floor(rnd() * 4)), N, rnd), cb = put(rotN(SHAPES[B], Math.floor(rnd() * 4)), N, rnd);
+        if (overlaps(ca, cb) || !touches(ca, cb)) continue;
+        var tot = ca.length + cb.length; if (tot < 5 || tot > 7) continue;
+        var reg = ca.concat(cb); if (tilings(reg, [SHAPES[A], SHAPES[B]], 2) !== 1) continue;
+        var pa = mkPatch(A, rotN(SHAPES[A], Math.floor(rnd() * 4)), 0), pb = mkPatch(B, rotN(SHAPES[B], Math.floor(rnd() * 4)), 1);
+        R.holes = [{ cells: reg }]; R.patches = shuffle([pa, pb], rnd); R.answer = { region: reg }; return R;
+      }
+    }
+    if (level === 6) {                                              /* a patch and its mirror image: only one can be turned to fit */
+      nm = pick(CHIRAL, rnd); H = SHAPES[nm]; g = flip(H);
+      R.holes = [{ cells: put(H, N, rnd) }];
+      var good = mkPatch(nm, turned(H, rnd)), mir = mkPatch(nm + 'm', rotN(g, Math.floor(rnd() * 4))), dec = otherShapes(H, ['t4', 'o4', 'i4'], rnd, 1, true)[0];
+      R.patches = shuffle([good, mir, mkPatch(dec, rotN(SHAPES[dec], Math.floor(rnd() * 4)))], rnd); R.mirror = mir.id;
+      R.answer = { id: good.id, turns: turnsNeeded(good.cells, H), hole: 0 }; return R;
+    }
+    if (level === 7) {                                              /* count the squares, then pick the patch of that size that fills the space */
+      var pool7 = ri === 2 ? HEXA : PENTA; nm = pick(pool7, rnd); H = SHAPES[nm];
+      var dn = otherShapes(H, pool7, rnd, 2, true);
+      R.holes = [{ cells: put(H, N, rnd) }];
+      var cp7 = mkPatch(nm, turned(H, rnd)); R.patches = shuffle([cp7].concat(dn.map(function (s) { return mkPatch(s, rotN(SHAPES[s], Math.floor(rnd() * 4))); })), rnd);
+      var n7 = H.length, ch = shuffle([n7 - 1, n7, n7 + 1], rnd); R.ask = { kind: 'count', choices: ch.slice().sort(function (x, y) { return x - y; }), answer: n7 };
+      R.answer = { id: cp7.id, turns: turnsNeeded(cp7.cells, H), hole: 0 }; return R;
+    }
+    if (level === 8) {                                              /* one patch, three spaces: which one does it fill? */
+      for (tries = 0; tries < 600; tries++) {
+        nm = pick(['l3', 't4', 'l4', 'j4'], rnd); H = SHAPES[nm];
+        var dn8 = otherShapes(H, ['domino', 'i3', 'l3', 'o4', 't4', 'i4', 'l4', 'j4', 's4'], rnd, 2, false);
+        if (dn8.length < 2) continue;
+        var t8 = 1 + Math.floor(rnd() * 3), hs = [{ s: nm, c: put(rotN(H, t8), N, rnd) }, { s: dn8[0], c: put(rotN(SHAPES[dn8[0]], Math.floor(rnd() * 4)), N, rnd) }, { s: dn8[1], c: put(rotN(SHAPES[dn8[1]], Math.floor(rnd() * 4)), N, rnd) }];
+        if (touches(hs[0].c, hs[1].c) || touches(hs[0].c, hs[2].c) || touches(hs[1].c, hs[2].c)) continue;
+        hs = shuffle(hs, rnd); R.holes = hs.map(function (x) { return { cells: x.c }; });
+        var cp8 = mkPatch(nm, H); R.patches = [cp8]; R.answer = { id: cp8.id, turns: t8, hole: hs.map(function (x) { return x.s; }).indexOf(nm) }; return R;
+      }
+    }
+    if (level === 9) {                                              /* four patches fill a whole shape: exactly one way */
+      for (tries = 0; tries < 4000; tries++) {
+        var names = shuffle(['domino', 'i3', 'l3', 't4', 'l4', 'j4', 's4', 'o4'], rnd).slice(0, 4), tot9 = 0, cs = [], okp = true, j;
+        names.forEach(function (s) { tot9 += SHAPES[s].length; }); if (tot9 < 10 || tot9 > 14) continue;
+        for (j = 0; j < 4 && okp; j++) {
+          var placedOk = false, t3;
+          for (t3 = 0; t3 < 30 && !placedOk; t3++) {
+            var cc = put(rotN(SHAPES[names[j]], Math.floor(rnd() * 4)), N, rnd);
+            if (cs.some(function (o) { return overlaps(cc, o); })) continue;
+            if (j > 0 && !cs.some(function (o) { return touches(cc, o); })) continue;
+            cs.push(cc); placedOk = true;
+          }
+          okp = placedOk;
+        }
+        if (!okp) continue;
+        var reg9 = [].concat.apply([], cs); if (!connected(reg9)) continue;
+        if (tilings(reg9, names.map(function (s) { return SHAPES[s]; }), 2) !== 1) continue;
+        R.holes = [{ cells: reg9 }]; R.patches = shuffle(names.map(function (s, i) { return mkPatch(s, rotN(SHAPES[s], Math.floor(rnd() * 4)), i); }), rnd); R.answer = { region: reg9 }; return R;
+      }
+    }
+    return makeRound(level, ri, rnd);                               /* (rare) the random search gave nothing: roll again */
+  }
+  /* LOGIC:END */
+
+  var NOTES = [392, 440, 494, 523, 587, 659, 698, 784, 880, 988];
+  var WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+  /* every line: 8 words or fewer. Each is shown as a caption with a picture, and spoken. */
+  var COPY = {
+    intro: "Finish Hedgy's picture!",
+    tapPatch: 'Tap a patch.',
+    tapSpace: 'Tap the glowing space.',
+    turnIt: 'Turn the patch.',
+    meets: 'The edges meet!',
+    returns: 'The patch returns. Turn it.',
+    returns2: 'It does not fill that space.',
+    bothSpaces: 'Look at both spaces.',
+    watchTurn: 'Watch the patch turn.',
+    watch: 'Watch me!',
+    yours: 'Now you!',
+    howSq: 'How many squares?',
+    howTurns: 'How many turns?',
+    tapTurns: 'Tap the number of turns.',
+    matchDot: 'The gold dot goes on a gold dot.',
+    tapSpace2: 'Tap the space it fills.',
+    countWith: 'Count the squares with me.',
+    tapDot: 'Tap a glowing dot.',
+    which: 'Which space does it fill?',
+    whichPatch: 'Which patch fills it?',
+    twoSpaces: 'Two spaces. Two patches.',
+    comp: 'Two patches fill one space.',
+    whole: 'Fill the whole shape!',
+    flip: 'A flip is not a turn.',
+    mirrorIt: 'One of these is a mirror.',
+    noMeet: 'The edges do not meet.',
+    one: 'One more!',
+    complete: 'The picture is complete!',
+    strategy: 'Turn it, then check!',
+    skip: 'You finished this one. Next is harder.',
+    great: 'Great job!',
+    done: 'You did it!',
+    look: 'Look at the glowing space.',
+    turnsLine: function (n) { return cap(WORDS[n]) + (n === 1 ? ' turn!' : ' turns!'); },
+    sqLine: function (n) { return cap(WORDS[n]) + ' squares!'; }
+  };
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  var HOLD_MS = 1500, PARENT_MS = 2000;
+
+  var level = 1, ri = 0, done = [false, false, false], R = null;
+  var phase = 'place', sel = 0, rots = {}, placedP = {}, filled = {}, holeDone = [], countShow = false, flash = -1, flipId = 0, retId = 0, turningId = 0, lastCells = [];
+  var wrongN = 0, misses = 0, hintLevel = 0, mode = 'cover', tut = 0, tutGen = 0, tutPaused = false, curTut = 0, demoOn = false, demoGen = 0, resumeAs = '', introSeen = {};
+  var demoCut = 0, idleTimers = [], demoT = null, endT = null, nextT = null, resT = null, flashT = null, cs = 56;
+  try { var sv = JSON.parse(localStorage.getItem('pp_v1')); if (sv && ROUNDS[sv.level]) level = sv.level; } catch (e) {}
+  function save() { try { localStorage.setItem('pp_v1', JSON.stringify({ level: level })); } catch (e) {} }
+  function showCaption(t, pic) { $('ctxt').textContent = t; $('cpic').textContent = pic || ''; }
+
+  /* ---------- sound: one voice at a time, in order ---------- */
+  var Speaker = {
+    ok: 'speechSynthesis' in window, voice: null, off: false, list: [],
+    last: '', lastPic: '', flip: false, gen: 0, busy: false, tm: null,
+    init: function () {
+      if (!this.ok) return; var self = this;
+      function pick() {
+        var vs = speechSynthesis.getVoices(); if (!vs.length) return;
+        /* only voices that are not robotic: never fall back to a rejected one (then it is captions + sounds) */
+        var bad = /espeak|mbrola|festival|pico|english \(america\)|compact/i;
+        var en = vs.filter(function (v) { return /^en/i.test(v.lang) && !bad.test(v.name); });
+        function score(v) {
+          var n = v.name, sc = 0;
+          if (/en[-_]US/i.test(v.lang)) sc += 20;
+          if (/Samantha|Ava|Allison|Nicky|Aria|Jenny|Ana|Emma|Zoe|Google US English|Natural|Neural|Premium|Enhanced/i.test(n)) sc += 30;
+          if (/Fred|Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Ralph|Junior|Kathy/i.test(n)) sc -= 100;
+          if (v.localService) sc += 5;
+          return sc;
+        }
+        en.sort(function (a, b) { return score(b) - score(a); });
+        self.list = en.filter(function (v) { return score(v) > -50; }).slice(0, 6);
+        if (!self.chosen) self.voice = self.list[0] || null;
+      }
+      pick(); speechSynthesis.onvoiceschanged = pick;
+    },
+    /* tell = an instruction or a result: never cut off by a passing comment, replayed by the speaker button */
+    tell: function (t, done, pic) { this.last = t; this.lastPic = pic || ''; this.speak(t, done, true, pic); },
+    /* say = a passing comment: dropped if an instruction is still being spoken (the picture already shows it) */
+    say: function (t, done, pic) { if (this.busy) { $('live').textContent = t; return; } this.speak(t, done, false, pic); },
+    speak: function (t, done, instr, pic) {
+      var self = this, g = ++this.gen; this.busy = !!instr; clearTimeout(this.tm);
+      this.flip = !this.flip; $('live').textContent = t + (this.flip ? '​' : ''); showCaption(t, pic);
+      var fired = false;
+      function fin() {
+        if (fired || g !== self.gen) return;            /* a newer line replaced this one: its callbacks are void */
+        fired = true; clearTimeout(self.tm); self.busy = false;
+        if (done) done();
+      }
+      if (!this.ok || this.off || !this.voice) { this.tm = setTimeout(fin, 900 + 70 * t.length); return; }   /* captions + sounds only */
+      try {
+        try { speechSynthesis.resume(); } catch (e0) {}
+        var wait = speechSynthesis.speaking || speechSynthesis.pending;
+        if (wait) speechSynthesis.cancel();
+        setTimeout(function () {
+          if (g !== self.gen) return;
+          var u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = 0.9; u.pitch = 1.15; if (self.voice) u.voice = self.voice;
+          u.onstart = function () { if (g !== self.gen) return; clearTimeout(self.tm); self.tm = setTimeout(fin, 1500 + 90 * t.length); };
+          u.onend = function () { setTimeout(fin, 150); };
+          u.onerror = function (e) { if (e && (e.error === 'interrupted' || e.error === 'canceled')) return; clearTimeout(self.tm); self.tm = setTimeout(fin, 900 + 70 * t.length); };   /* speech failed: behave like silent play */
+          speechSynthesis.speak(u);
+          clearTimeout(self.tm); self.tm = setTimeout(fin, 6000);   /* in case it never starts */
+        }, wait ? 60 : 0);
+      } catch (e) { this.tm = setTimeout(fin, 900 + 70 * t.length); }
+    },
+    stop: function () { this.gen++; this.busy = false; clearTimeout(this.tm); if (this.ok) { try { speechSynthesis.cancel(); } catch (e) {} } }
+  };
+  var actx = null;
+  function unlockAudio() {
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { actx = null; }
+  }
+  function tone(f1, f2, dur, delay) {
+    if (!actx) return;
+    try {
+      var t = actx.currentTime + (delay || 0), o = actx.createOscillator(), g = actx.createGain();
+      o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) {}
+  }
+  function resumeAudio() { if (actx && actx.state !== 'running') { try { actx.resume(); } catch (e) {} } }
+  var Sfx = {
+    pop: function () { tone(520, 880, 0.08); },
+    boing: function () { tone(400, 200, 0.15); },
+    note: function (i) { var f = NOTES[Math.max(0, Math.min(9, i))]; tone(f, f, 0.2); },
+    hedgy: function () { tone(392, 392, 0.1); tone(330, 330, 0.1, 0.1); tone(392, 392, 0.16, 0.2); },
+    chime: function () { tone(523, 523, 0.18, 0); tone(659, 659, 0.18, 0.15); tone(784, 784, 0.3, 0.3); tone(1047, 1047, 0.4, 0.5); }
+  };
+
+
+  /* ---------- helpers ---------- */
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+  function clearTimers() { idleTimers.forEach(clearTimeout); idleTimers = []; }
+  function clearAll() {
+    clearTimers(); [demoT, endT, nextT, resT, flashT].forEach(clearTimeout);
+    demoT = endT = nextT = resT = flashT = null; demoOn = false; demoGen++; tut = 0; tutGen++; flash = -1; flipId = retId = turningId = 0; $('ghost').hidden = true;
+  }
+  function setTimers() {
+    clearTimers();
+    if (mode !== 'play' || tut === 1) return;
+    var H = [8000, 16000, 30000];
+    idleTimers = [setTimeout(function () { escalate(1); }, H[0]), setTimeout(function () { escalate(2); }, H[1]), setTimeout(function () { escalate(3); }, H[2])];
+  }
+  function wobbleHedgy() { var b = $('bobo'); b.classList.remove('cheer'); void b.offsetWidth; b.classList.add('cheer'); setTimeout(function () { b.classList.remove('cheer'); }, 700); }
+  /* a hand that glides to an element and taps it (tutorial, intro and demo only) */
+  function ghostTap(target, cb) {
+    if (!target) { cb(); return; }
+    var g = $('ghost'), r = target.getBoundingClientRect(), x = r.left + r.width / 2 - 14, y = r.top + r.height * 0.4;
+    g.hidden = false; g.style.transition = 'none'; g.style.transform = 'none'; g.style.left = x + 'px'; g.style.top = Math.min(window.innerHeight - 80, y + 160) + 'px';
+    void g.offsetWidth; g.style.transition = 'left .7s ease-in-out, top .7s ease-in-out, transform .15s'; g.style.top = y + 'px';
+    setTimeout(function () { g.style.transform = 'scale(.8)'; }, 750);
+    setTimeout(function () { g.hidden = true; g.style.transform = 'none'; cb(); }, 950);
+  }
+
+  /* ---------- round state ---------- */
+  function patchById(id) { var i; for (i = 0; i < R.patches.length; i++) if (R.patches[i].id === id) return R.patches[i]; return null; }
+  function curCells(p) { return rotN(p.cells, rots[p.id] || 0); }
+  function colourOf(p) { return R.anchor ? PIECE_COLOURS[p.ci % PIECE_COLOURS.length] : R.theme.acc; }
+  function holeAt(x, y) { var i; for (i = 0; i < R.holes.length; i++) if (R.holes[i].cells.some(function (c) { return c[0] === x && c[1] === y; })) return i; return -1; }
+  function setRound(r) {
+    R = r; phase = r.ask ? 'ask' : 'place'; sel = 0; rots = {}; placedP = {}; filled = {}; holeDone = r.holes.map(function () { return false; });
+    countShow = false; flash = -1; flipId = retId = turningId = 0; wrongN = 0; misses = 0; lastCells = [];
+    r.patches.forEach(function (p) { rots[p.id] = 0; });
+    if (r.level === 4) { sel = r.patches[0].id; }                        /* the one patch is always chosen: the question is the turns */
+  }
+  function freeRegion() { return R.holes[0].cells.filter(function (c) { return !filled[c[0] + ',' + c[1]]; }); }
+  function unplaced() { return R.patches.filter(function (p) { return !placedP[p.id]; }); }
+  function allDone() { return R.anchor ? unplaced().length === 0 : R.level === 8 ? holeDone[R.answer.hole] : holeDone.every(function (d) { return d; }); }   /* level 8 leaves two spaces empty on purpose; the other patches on levels 1, 2, 6 and 7 are decoys */
+  function legalAnchor(cells) { var ks = {}; freeRegion().forEach(function (c) { ks[c[0] + ',' + c[1]] = 1; }); return cells.every(function (c) { return ks[c[0] + ',' + c[1]]; }); }
+  function anchorDots() {
+    if (!R.anchor || !sel || mode !== 'play') return [];
+    var p = patchById(sel), C = curCells(p), out = [];
+    freeRegion().forEach(function (f) { if (legalAnchor(shift(C, f[0] - C[0][0], f[1] - C[0][1]))) out.push(f); });
+    return out;
+  }
+  /* what the child should do next (for hints and demos) */
+  function nextStep() {
+    if (phase === 'ask') return { card: R.ask.answer };
+    var step;
+    if (R.anchor) {
+      var rest = unplaced(), sol = solve(freeRegion(), rest.map(function (p) { return p.cells; }));
+      if (!sol) return null;
+      var s0 = sol[0], p = rest[s0.i], want = rotN(p.cells, s0.rot);
+      step = { patch: p.id, hole: 0, dot: s0.cells[0] };
+      if (sel !== p.id) return step;
+      step.turns = key(curCells(p)) === key(want) ? 0 : (s0.rot - (rots[p.id] || 0) + 4) % 4;
+      return step;
+    }
+    var m = R.level === 3 ? R.answer.map.filter(function (e) { return !holeDone[e[2]]; })[0] : [R.answer.id, R.answer.turns, R.answer.hole];
+    if (!m) return null;
+    var pp = patchById(m[0]); step = { patch: m[0], hole: m[2] };
+    if (sel !== m[0]) return step;
+    step.turns = R.level === 8 ? 0 : (m[1] - (rots[m[0]] || 0) + 4) % 4;
+    return step;
+  }
+
+  /* ---------- game flow ---------- */
+  var INTRO = { 1: 1, 2: 1, 5: 1, 6: 1, 8: 1, 9: 1 };
+  function startLevel(noTut) {
+    $('cover').hidden = true; $('levelend').hidden = true;
+    ri = 0; done = [false, false, false]; startRound(true, false, noTut);
+  }
+  function opening() {
+    var l = R.level;
+    if (l === 3) return [COPY.twoSpaces, '🧩'];
+    if (l === 4) return [COPY.tapTurns, '↻'];
+    if (l === 5) return [COPY.comp, '🧩'];
+    if (l === 6) return [COPY.mirrorIt, '🪞'];
+    if (l === 7) return [COPY.howSq, '🔢'];
+    if (l === 8) return [COPY.which, '🤔'];
+    if (l === 9) return [COPY.whole, '🧩'];
+    return [COPY.intro, '🧩'];
+  }
+  function startRound(speak, force, noTut) {
+    clearAll();
+    setRound(makeRound(level, ri, Math.random));
+    mode = 'play'; hintLevel = 0;
+    if (level === 7 && ri === 0 && !noTut) countShow = true;       /* the first round numbers the squares, so he sees how to count them */
+    var g = tutGen, o = opening();
+    if (speak) {
+      if (ri === 0 && INTRO[level] && (force || !introSeen[level]) && !noTut) { introSeen[level] = true; tut = 1; Speaker.tell(o[0], function () { if (g === tutGen) introDemo(g); }, o[1]); }
+      else Speaker.tell(o[0], function () { if (g === tutGen && mode === 'play' && !tut && phase === 'place' && !sel) Speaker.say(R.level === 8 ? '' : COPY.tapPatch, null, '👆'); }, o[1]);
+    }
+    render(); if (!tut) setTimers();
+  }
+  function trayEl(id) { var l = document.querySelectorAll('#pal .pick'), i; for (i = 0; i < l.length; i++) if (l[i].dataset.pid === String(id)) return l[i]; return null; }
+  function cellEl(x, y) { return document.querySelector('#board .cell[data-c="' + x + ',' + y + '"]'); }
+  function holeCellEl(h) { var c = R.holes[h].cells[0]; return cellEl(c[0], c[1]); }
+  /* the first round of levels 1, 2 and 6: the hand shows the one thing that is new, then hands the round to the child */
+  function introDemo(g) {
+    function ok() { return g === tutGen && tut === 1 && mode === 'play'; }
+    function later(ms, f) { setTimeout(function () { if (ok()) f(); }, ms); }
+    function finish() { if (!ok()) return; tut = 0; hintLevel = 1; render(); setTimers(); Speaker.tell(COPY.yours, null, '🧒'); }
+    var st = nextStep(); if (!st) { finish(); return; }
+    if (R.level === 8) {                                            /* try a space it does not fill: it returns, and the child sees what a miss looks like */
+      var wrongH = 0; R.holes.forEach(function (h, i) { if (i !== R.answer.hole && !wrongH) wrongH = i; });
+      ghostTap(trayEl(st.patch), function () {
+        if (!ok()) return; sel = st.patch; render(); Speaker.tell(COPY.which, null, '🤔');
+        later(900, function () { ghostTap(holeCellEl(wrongH), function () { if (!ok()) return; bounce(patchById(st.patch), wrongH, false); later(2000, finish); }); });
+      });
+      return;
+    }
+    if (R.anchor) {                                                 /* the hand places ONE patch dot to dot; the child does the rest */
+      var rest0 = unplaced().length;
+      ghostTap(trayEl(st.patch), function () {
+        if (!ok()) return; sel = st.patch; render(); Speaker.tell(COPY.matchDot, null, '🟡');
+        function turnsDemo(k) {
+          if (!ok()) return;
+          if (k <= 0) { later(500, function () { ghostTap(cellEl(st.dot[0], st.dot[1]), function () { if (!ok()) return; var pp = patchById(st.patch), sl = solve(freeRegion(), unplaced().map(function (q) { return q.cells; })); tut = 0; placeComp(pp, sl[0].cells); if (mode === 'play') { hintLevel = 1; render(); Speaker.tell(COPY.yours, null, '🧒'); } }); }); return; }
+          ghostTap($('turn'), function () { if (!ok()) return; turnSel(); later(500, function () { turnsDemo(k - 1); }); });
+        }
+        turnsDemo(st.turns || 0);
+      });
+      return;
+    }
+    if (R.level === 6) {                                           /* try the mirror patch: it will not fit, however it is turned */
+      var mp = patchById(R.mirror);
+      Speaker.tell(COPY.mirrorIt, function () {
+        ghostTap(trayEl(mp.id), function () {
+          if (!ok()) return; sel = mp.id; render();
+          ghostTap($('turn'), function () {
+            if (!ok()) return; turnSel(); later(700, function () {
+              ghostTap(holeCellEl(0), function () { if (!ok()) return; bounce(mp, 0, true); later(2600, finish); });
+            });
+          });
+        });
+      }, '🪞');
+      return;
+    }
+    ghostTap(trayEl(st.patch), function () {
+      if (!ok()) return; sel = st.patch; render();
+      if (R.level === 2) {
+        Speaker.tell(COPY.watchTurn, null, '↻');
+        ghostTap($('turn'), function () { if (!ok()) return; turnSel(); later(1400, finish); });
+      } else { Speaker.tell(COPY.tapSpace, null, '👆'); later(900, finish); }
+    });
+  }
+  function escalate(n) {
+    if (mode !== 'play' || demoOn || tut === 1) return;
+    if (n <= hintLevel && n !== 3) return;
+    hintLevel = Math.max(hintLevel, n);
+    if (hintLevel === 3) { demo(); return; }
+    if (hintLevel === 1) {
+      var st = nextStep(), o = opening();
+      if (phase === 'ask') Speaker.tell(R.ask.kind === 'turns' ? COPY.howTurns : COPY.howSq, null, o[1]);
+      else if (st && sel !== st.patch && !(R.level === 8 && sel)) Speaker.tell(COPY.tapPatch, null, '👆');
+      else if (st && st.turns > 0) Speaker.tell(COPY.turnIt, null, '↻');
+      else Speaker.tell(R.anchor ? COPY.tapDot : COPY.tapSpace, null, '👆');
+    } else {
+      if (phase === 'ask' && R.ask.kind === 'count') { countShow = true; Speaker.tell(COPY.countWith, null, '🔢'); }
+      else { flashShape(1300); Speaker.tell(COPY.look, null, '👀'); }
+    }
+    render();
+  }
+  function flashShape(ms) { clearTimeout(flashT); flash = 0; render(); flashT = setTimeout(function () { flash = -1; render(); }, ms); }
+  function boboTap() {
+    if (Date.now() - demoCut < 500) return;                      /* the same touch just cancelled a demo: do not start another */
+    if (tut === 1) { wobbleHedgy(); return; }
+    if (mode !== 'play') { sayAgain(); return; }
+    escalate(Math.min(3, hintLevel + 1));
+  }
+  function sayAgain() {
+    if (tut === 1) { wobbleHedgy(); return; }
+    if (Speaker.last) Speaker.tell(Speaker.last, null, Speaker.lastPic); else { var o = opening(); Speaker.tell(o[0], null, o[1]); }
+  }
+  function stopDemo() { if (!demoOn) return; demoCut = Date.now(); demoOn = false; demoGen++; clearTimeout(demoT); demoT = null; $('ghost').hidden = true; hintLevel = 2; setTimers(); }
+  /* the demo makes ONE move that leaves something for the child: select, turn, then the hand points at the place and stops */
+  function demo() {
+    clearTimers(); Speaker.tell(COPY.watch, null, '👀'); hintLevel = 3; demoOn = true; var dg = ++demoGen; render();
+    function live() { return demoOn && dg === demoGen && mode === 'play'; }
+    function back() { if (!live()) return; demoOn = false; hintLevel = 2; render(); setTimers(); }
+    demoT = setTimeout(function () {
+      demoT = null; if (!live()) return;
+      var st = nextStep(); if (!st) { back(); return; }
+      if (st.card) { ghostTap($('pal').querySelector('[data-n="' + st.card + '"]'), back); return; }
+      function toTarget() {
+        if (!live()) return;
+        var tg = R.anchor ? cellEl(st.dot[0], st.dot[1]) : holeCellEl(st.hole);
+        ghostTap(tg, back);
+      }
+      function turns(k) { if (!live()) return; if (k <= 0) { toTarget(); return; } ghostTap($('turn'), function () { if (!live()) return; turnSel(); setTimeout(function () { turns(k - 1); }, 500); }); }
+      if (sel !== st.patch) {
+        ghostTap(trayEl(st.patch), function () {
+          if (!live()) return; sel = st.patch; render();
+          var s2 = nextStep(); if (R.level === 8) { toTarget(); return; } turns(s2 ? s2.turns : 0);
+        });
+      } else if (R.level === 8) toTarget(); else turns(st.turns || 0);
+    }, 1300);
+  }
+
+  /* ---------- the ONE state transition: a patch goes into the picture ---------- */
+  function turnSel() {
+    if (!sel) return;
+    rots[sel] = ((rots[sel] || 0) + 1) % 4; turningId = sel; Sfx.note(rots[sel]); render(); turningId = 0;
+  }
+  function tapTray(p) {
+    if (mode !== 'play' || phase !== 'place') return;
+    if (tut === 1) { wobbleHedgy(); return; }
+    stopDemo(); clearTimers();
+    if (sel === p.id && R.level !== 4) { sel = 0; Sfx.pop(); render(); setTimers(); return; }
+    sel = p.id; Sfx.pop(); render(); setTimers();
+    if (R.level === 8) Speaker.say(COPY.which, null, '🤔');
+  }
+  function tapTurn() {
+    if (mode !== 'play' || phase !== 'place') return;
+    if (tut === 1) { wobbleHedgy(); return; }
+    stopDemo(); clearTimers();
+    if (!sel) { Sfx.pop(); wobbleHedgy(); Speaker.tell(COPY.tapPatch, null, '👆'); setTimers(); return; }
+    turnSel(); setTimers();
+  }
+  function tapCell(x, y) {
+    if (mode !== 'play') return;
+    if (tut === 1) { wobbleHedgy(); return; }
+    stopDemo();
+    if (filled[x + ',' + y]) { var ow = ownerOf(x, y); if (ow) { pickUp(ow, true); return; } }
+    var hi = holeAt(x, y);
+    if (phase === 'ask') { Sfx.pop(); Speaker.say(R.ask.kind === 'turns' ? COPY.howTurns : COPY.howSq, null, '↻'); return; }
+    if (hi < 0 || filled[x + ',' + y]) return;
+    if (!sel) { Sfx.pop(); wobbleHedgy(); Speaker.tell(COPY.tapPatch, null, '👆'); return; }
+    clearTimers();
+    var p = patchById(sel), C = curCells(p);
+    if (R.anchor) {
+      var cells = shift(C, x - C[0][0], y - C[0][1]);
+      if (!legalAnchor(cells)) { Sfx.pop(); Speaker.tell(COPY.tapDot, null, '🟡'); setTimers(); return; }
+      placeComp(p, cells); return;
+    }
+    var H = R.holes[hi].cells;
+    if (R.level === 8) {                                          /* it turns itself to the space you chose, if it can */
+      var t = turnsNeeded(p.cells, H);
+      if (t >= 0) { rots[p.id] = t; placeExact(p, hi); } else bounce(p, hi);
+      return;
+    }
+    if (key(C) === key(H)) placeExact(p, hi); else bounce(p, hi);
+  }
+  function ownerOf(x, y) { var id, k = x + ',' + y; for (id in placedP) if (placedP[id].cells.some(function (c) { return c[0] + ',' + c[1] === k; })) return +id; return 0; }
+  function fillCells(cells, colour) { cells.forEach(function (c) { filled[c[0] + ',' + c[1]] = colour; }); lastCells = cells.map(function (c) { return c[0] + ',' + c[1]; }); }
+  function placeExact(p, hi) {
+    fillCells(R.holes[hi].cells, colourOf(p)); holeDone[hi] = true; placedP[p.id] = { cells: R.holes[hi].cells };
+    sel = 0; misses = 0; hintLevel = 0; Sfx.chime();
+    if (allDone()) { complete(); return; }
+    render(); Speaker.say(COPY.one, null, '🧩'); setTimers();
+  }
+  function placeComp(p, cells) {
+    fillCells(cells, colourOf(p)); placedP[p.id] = { cells: cells }; sel = 0; misses = 0; hintLevel = 0; Sfx.note(unplaced().length);
+    if (allDone()) { complete(); return; }
+    render();
+    var rest = unplaced();
+    if (!solve(freeRegion(), rest.map(function (q) { return q.cells; }))) {          /* a dead end: the last patch returns, so nobody is ever stuck */
+      mode = 'resolve'; Speaker.tell(COPY.bothSpaces, null, '👀'); flash = 0; render();
+      resT = setTimeout(function () { resT = null; if (mode !== 'resolve') return; flash = -1; mode = 'play'; pickUp(p.id, false); Speaker.tell(COPY.returns2, null, '↩'); }, 2200);
+      return;
+    }
+    Speaker.say(COPY.one, null, '🧩'); setTimers();
+  }
+  function pickUp(id, tapped) {
+    var pl = placedP[id]; if (!pl) return;
+    pl.cells.forEach(function (c) { delete filled[c[0] + ',' + c[1]]; }); delete placedP[id]; lastCells = []; sel = id;
+    if (!R.anchor) { var hh = holeAt(pl.cells[0][0], pl.cells[0][1]); if (hh >= 0) holeDone[hh] = false; } if (tapped) { Sfx.pop(); misses = 0; }
+    wrongN++; hintLevel = 0; render(); setTimers();
+  }
+  /* it does not fit: the patch returns, the glowing space shows the shape it needs. Information, never a verdict. */
+  function bounce(p, hi, quiet) {
+    clearTimers(); misses++; wrongN++; Sfx.boing(); wobbleHedgy(); retId = p.id; flash = hi; mode = 'resolve';
+    var isMirror = R.level === 6 && p.id === R.mirror;
+    if (isMirror) flipId = p.id;
+    render(); flipId = 0;
+    Speaker.tell(isMirror ? COPY.flip : R.level === 8 ? COPY.returns2 : COPY.returns, null, isMirror ? '🪞' : '↻');
+    resT = setTimeout(function () {
+      resT = null; if (mode !== 'resolve') return;
+      mode = 'play'; flash = -1; retId = 0; sel = quiet ? 0 : sel; render(); if (!tut) setTimers();
+      if (misses === 2) escalate(1); else if (misses >= 4) escalate(2);
+    }, isMirror ? 2200 : 1400);
+  }
+  /* level 4 and 7: a number is chosen */
+  function answerCard(n) {
+    if (mode !== 'play' || phase !== 'ask') return;
+    if (tut === 1) { wobbleHedgy(); return; }
+    stopDemo(); clearTimers();
+    var ok = n === R.ask.answer;
+    if (R.ask.kind === 'count') {
+      if (ok) { Sfx.chime(); countShow = false; phase = 'place'; hintLevel = 0; misses = 0; render(); Speaker.tell(COPY.sqLine(n) + ' ' + COPY.whichPatch, null, '🧩'); setTimers(); return; }
+      misses++; countShow = true; mode = 'resolve'; Sfx.boing(); wobbleHedgy(); render(); Speaker.tell(COPY.countWith, null, '🔢');
+      resT = setTimeout(function () { resT = null; if (mode !== 'resolve') return; mode = 'play'; render(); setTimers(); if (misses === 2) escalate(1); }, 3000);
+      return;
+    }
+    /* turns: the patch turns that many times; if the edges meet it drops in, otherwise it turns back */
+    mode = 'resolve'; var k = n, i, p = R.patches[0]; Speaker.tell(COPY.watchTurn, null, '↻');
+    function step(j) {
+      if (mode !== 'resolve') return;
+      if (j < k) { resT = setTimeout(function () { rots[p.id] = j + 1; turningId = p.id; Sfx.note(j + 1); render(); turningId = 0; step(j + 1); }, 700); return; }
+      resT = setTimeout(function () {
+        if (mode !== 'resolve') return;
+        if (ok) { placeExact(p, 0); return; }
+        misses++; wrongN++; flash = 0; Sfx.boing(); wobbleHedgy(); render(); Speaker.tell(COPY.noMeet, null, '↻');
+        resT = setTimeout(function () { resT = null; if (mode !== 'resolve') return; rots[p.id] = 0; flash = -1; mode = 'play'; render(); setTimers(); if (misses === 2) escalate(1); }, 1700);
+      }, 500);
+    }
+    step(0);
+  }
+  function complete() {
+    mode = 'ending'; clearTimers(); hintLevel = 0; flash = -1; render();
+    Speaker.tell(COPY.complete, null, R.theme.emoji);
+    endT = setTimeout(finish, 2600);
+  }
+  function finish() {
+    if (mode !== 'ending') return;
+    mode = 'celebrate'; clearTimers(); hintLevel = 0;
+    done[ri] = true; addSticker();
+    render(); renderDots();
+    Sfx.chime(); confetti();
+    var b = $('bobo'); b.firstChild.innerHTML = hedgy('happy'); b.classList.add('cheer'); setTimeout(function () { b.firstChild.innerHTML = hedgy(); b.classList.remove('cheer'); }, 1200);
+    nextT = setTimeout(advance, 3000);
+  }
+  function advance() {
+    if (mode !== 'celebrate') return;
+    if (level <= 2 && ri === 0 && wrongN === 0) { done = [true, true, true]; addSticker(); addSticker(); renderDots(); levelDone(true); return; }   /* a clean first round: skip ahead */
+    ri++; if (ri >= 3) levelDone(); else startRound(true);
+  }
+  var STICK = ['🧩', '🐟', '🪁', '🐠', '⭐', '🌻', '🍀', '🐳', '🦋'], got = [];
+  function addSticker() { got.push(STICK[got.length % STICK.length]); }
+  function levelDone(skipping) {
+    $('stickers').textContent = got.join(' ');
+    clearAll(); mode = 'levelend'; Sfx.chime(); Speaker.tell(skipping ? COPY.skip : level === 9 ? COPY.done : COPY.strategy, null, '⭐⭐⭐'); $('levelend').hidden = false;
+    if (level < 9) level++;                       /* the last level simply repeats */
+    save();
+  }
+  function confetti() {
+    if (REDUCED) return;
+    var E = ['🌟', '⭐', '🧩', '✨'];
+    for (var i = 0; i < 24; i++) {
+      var c = el('div', 'confetti', E[i % E.length]); c.style.left = (Math.random() * 95) + 'vw'; document.body.appendChild(c);
+      (function (c) { var a = c.animate([{ transform: 'translateY(0) rotate(0)', opacity: 1 }, { transform: 'translateY(' + (window.innerHeight + 80) + 'px) rotate(' + (Math.random() * 540 - 270) + 'deg)', opacity: 1 }], { duration: 1000 + Math.random() * 250, delay: Math.random() * 200, easing: 'ease-in', fill: 'both' }); a.onfinish = function () { c.remove(); }; })(c);
+    }
+  }
+
+  /* ---------- rendering ---------- */
+  function renderDots() {
+    var d = $('dots').children, n = 0;
+    for (var i = 0; i < 3; i++) { d[i].className = done[i] ? 'on' : ''; if (done[i]) n++; }
+    $('dots').setAttribute('aria-label', n + ' of 3 stars. Grown-up corner: hold, or press Enter');
+  }
+  function trayCell(px) { var m = 1; R.patches.forEach(function (p) { var s = size(p.cells); m = Math.max(m, s[0], s[1]); }); return Math.floor(Math.min(34, px / m)); }   /* every patch in a round is drawn at the same scale */
+  function patchEl(cells, colour, px, dot) {
+    var s = size(cells), c = trayCell(px), d = el('div', 'patch'), grid = {}, x, y;
+    cells.forEach(function (p) { grid[p[0] + ',' + p[1]] = 1; });
+    d.style.gridTemplateColumns = 'repeat(' + s[0] + ', ' + c + 'px)'; d.style.gridTemplateRows = 'repeat(' + s[1] + ', ' + c + 'px)';
+    for (y = 0; y < s[1]; y++) for (x = 0; x < s[0]; x++) {
+      var i = el('i', dot && x === cells[0][0] && y === cells[0][1] ? 'o' : ''); if (grid[x + ',' + y]) i.style.background = colour; else i.style.visibility = 'hidden'; d.appendChild(i);
+    }
+    return d;
+  }
+  function renderStage() {
+    if (!R) return;
+    var st = $('stage'), N = R.N, b = $('board'), ending = mode === 'ending' || mode === 'celebrate', x, y;
+    $('goal').className = ending ? 'good' : '';
+    $('goal').textContent = ending ? R.theme.emoji + ' ✓' : '🧩 → ' + R.theme.emoji;   /* the goal is pictured: the patch finishes the picture */
+    var padT = parseInt(getComputedStyle(st).paddingTop, 10) || 46, gaps = 12 + 3 * (N - 1) + 6;   /* the board's own padding and gaps, and room for its shadow */
+    cs = Math.floor(Math.max(34, Math.min(N <= 3 ? 104 : 84, ((st.clientWidth || 360) - 20 - gaps) / N, ((st.clientHeight || 360) - padT - 10 - gaps) / N)));
+    b.style.setProperty('--cs', cs + 'px'); b.style.gridTemplateColumns = 'repeat(' + N + ', var(--cs))'; b.innerHTML = '';
+    var dots = anchorDots(), dk = {}; dots.forEach(function (d) { dk[d[0] + ',' + d[1]] = 1; });
+    var step = mode === 'play' && !demoOn ? nextStep() : null, hintDot = step && step.dot && sel === step.patch && !step.turns && hintLevel >= 1 ? step.dot[0] + ',' + step.dot[1] : '';
+    var hintHole = step && !R.anchor && hintLevel >= 1 && (R.level === 8 ? sel === step.patch : sel === step.patch && !step.turns) ? step.hole : -1;
+    for (y = 0; y < N; y++) for (x = 0; x < N; x++) {
+      var k = x + ',' + y, hi = holeAt(x, y), cell = el('div', 'cell'); cell.dataset.c = k; cell.style.background = R.theme.bg[(x + y) % 2];
+      if (filled[k]) { cell.classList.add('pc'); cell.style.setProperty('--pcol', filled[k]); if (lastCells.indexOf(k) >= 0 && mode !== 'celebrate') cell.classList.add('land'); }
+      else if (hi >= 0) {
+        cell.classList.add('hz'); if (hi === flash || (flash === 0 && R.holes.length === 1)) cell.classList.add('fl');
+        if (hi === hintHole) cell.classList.add('look');
+        if (countShow) cell.textContent = String(R.holes[0].cells.filter(function (c) { return c[1] < y || (c[1] === y && c[0] <= x); }).length);
+      }
+      var slice = el('span', 'sl'), big = el('i', '', R.theme.emoji), bs = N * cs + 3 * (N - 1);   /* one big picture, cut into the board's squares */
+      big.style.width = big.style.height = bs + 'px'; big.style.fontSize = Math.round(bs * 0.82) + 'px';
+      big.style.left = -(x * (cs + 3)) + 'px'; big.style.top = -(y * (cs + 3)) + 'px';
+      slice.appendChild(big); cell.appendChild(slice);
+      if (dk[k]) { var dt = el('span', 'dot' + (k === hintDot ? ' hint' : '')); cell.appendChild(dt); }
+      if (hi >= 0) { cell.setAttribute('role', 'button'); cell.tabIndex = 0; cell.setAttribute('aria-label', filled[k] ? 'patch: tap to take it back' : 'glowing space'); }
+      (function (x, y) { cell.addEventListener('click', function () { tapCell(x, y); }); cell.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapCell(x, y); } }); })(x, y);
+      b.appendChild(cell);
+    }
+    paintHedgy();
+  }
+  function renderPal() {
+    var box = $('pal'); box.innerHTML = ''; box.style.removeProperty('--pc');
+    if (!R) return;
+    var step = mode === 'play' && !demoOn ? nextStep() : null;
+    if (phase === 'ask') {
+      if (R.ask.kind === 'turns') { var pv = el('div', 'pick off'); pv.style.borderStyle = 'dashed'; pv.setAttribute('aria-label', 'the patch'); pv.appendChild(patchEl(curCells(R.patches[0]), colourOf(R.patches[0]), 64, false)); box.appendChild(pv); }
+      R.ask.choices.forEach(function (n) {
+        var b = el('button', 'pick' + (mode !== 'play' ? ' off' : '') + (mode === 'play' && hintLevel >= 3 && n === R.ask.answer ? ' hint' : ''), String(n));
+        b.style.fontSize = 'calc(var(--P) * .6)'; b.style.fontWeight = '900'; b.dataset.n = n; b.setAttribute('aria-label', R.ask.kind === 'turns' ? WORDS[n] + (n === 1 ? ' turn' : ' turns') : WORDS[n] + ' squares');
+        if (R.ask.kind === 'turns') { b.appendChild(el('span', 'arrows', '↻'.repeat(n))); b.style.paddingBottom = '14px'; }
+        b.addEventListener('click', function () { answerCard(n); }); box.appendChild(b);
+      });
+      return;
+    }
+    var many = R.patches.length > 3;
+    R.patches.forEach(function (p) {
+      var gone = !!placedP[p.id];
+      if (R.level === 4 && gone) return;
+      var b = el('button', 'pick' + (many ? ' sm' : '') + (gone ? ' gone' : '') + (sel === p.id ? ' sel' : '') + (mode !== 'play' && mode !== 'resolve' ? ' off' : '') +
+        (turningId === p.id ? ' turning' : '') + (retId === p.id ? ' ret' : '') + (flipId === p.id ? ' flipdemo' : '') + (mode === 'play' && hintLevel >= 1 && step && step.patch === p.id && sel !== p.id ? ' hint' : ''));
+      b.dataset.pid = p.id; b.tabIndex = gone ? -1 : 0; b.setAttribute('aria-label', 'patch of ' + WORDS[p.cells.length] + ' squares');
+      b.appendChild(patchEl(curCells(p), colourOf(p), many ? 44 : 64, R.anchor));
+      b.addEventListener('click', function () { tapPick(p); }); box.appendChild(b);
+    });
+    if (R.turns) {
+      var tb = el('button', 'pick turn' + (many ? ' sm' : '') + (sel ? '' : ' dim') + (mode === 'play' && hintLevel >= 1 && step && sel && sel === step.patch && step.turns > 0 ? ' hint' : ''), '↻');
+      tb.id = 'turn'; tb.setAttribute('aria-label', 'Turn the patch'); tb.addEventListener('click', tapTurn);
+      if (mode === 'play' && tut === 2) tb.appendChild(el('span', 'point', '👆'));
+      box.appendChild(tb);
+    }
+  }
+  function tapPick(p) { tapTray(p); }
+  function render() { renderDots(); renderPal(); renderStage(); }   /* the tray first: its height decides how much room the board has */
+
+  /* ---------- input ---------- */
+  function capReplay() { if (tut === 1) { wobbleHedgy(); return; } if (Speaker.last) Speaker.tell(Speaker.last, null, Speaker.lastPic); }
+  $('cap').addEventListener('click', capReplay);
+  $('cap').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); capReplay(); } });
+  document.addEventListener('pointerdown', function () { resumeAudio(); stopDemo(); }, true);
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  function pauseGame() {
+    if (tut === 1) { tutPaused = true; clearAll(); tut = 1; }
+    clearTimers(); clearTimeout(demoT); demoT = null; demoOn = false; demoGen++; $('ghost').hidden = true; clearTimeout(flashT); flash = -1;
+    if (mode === 'resolve') { clearTimeout(resT); resT = null; mode = 'play'; retId = 0; if (R && R.level === 4) rots[R.patches[0].id] = 0; if (R && R.anchor && !allDone() && !solve(freeRegion(), unplaced().map(function (q) { return q.cells; }))) { var ids = Object.keys(placedP); if (ids.length) pickUp(+ids[ids.length - 1], false); } }
+    if (mode === 'ending') { clearTimeout(endT); endT = null; resumeAs = 'ending'; }
+    else if (mode === 'celebrate') { clearTimeout(nextT); nextT = null; resumeAs = 'celebrate'; }
+    Speaker.stop();
+  }
+  function resumeGame() {
+    if (tutPaused) { tutPaused = false; startRound(true, true); return; }
+    if (resumeAs) { var ra = resumeAs; resumeAs = ''; if (ra === 'ending') endT = setTimeout(finish, 500); else nextT = setTimeout(advance, 1500); return; }
+    if (mode !== 'play' || tut === 1) return;
+    render(); setTimers(); var o = opening(); Speaker.tell(phase === 'ask' ? o[0] : COPY.yours, null, phase === 'ask' ? o[1] : '🧒');
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) pauseGame(); else { resumeAudio(); if (mode !== 'adult') resumeGame(); } });
+  window.addEventListener('pagehide', function () { Speaker.stop(); });
+
+  /* ---------- buttons ---------- */
+  var home = $('home'), holdT = null, tapAt = 0, nudgeT = null;
+  function holdStart() { tapAt = Date.now(); home.classList.add('holding'); clearTimeout(holdT); holdT = setTimeout(function () { location.href = 'index.html'; }, HOLD_MS); }
+  function holdEnd() { home.classList.remove('holding'); clearTimeout(holdT); }
+  function nudgeHome() {
+    var r = home.getBoundingClientRect(), h = $('homehint');
+    h.style.left = r.left + 'px'; h.style.top = (r.bottom + 6) + 'px'; h.hidden = false;
+    home.classList.add('nudge'); clearTimeout(nudgeT);
+    nudgeT = setTimeout(function () { home.classList.remove('nudge'); h.hidden = true; }, HOLD_MS + 300);
+  }
+  home.addEventListener('pointerdown', holdStart);
+  home.addEventListener('pointerup', function () { var quick = Date.now() - tapAt < 450; holdEnd(); if (quick) nudgeHome(); });
+  ['pointerleave', 'pointercancel'].forEach(function (ev) { home.addEventListener(ev, holdEnd); });
+  home.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); location.href = 'index.html'; } });
+  $('bobo').addEventListener('click', boboTap);
+  $('say').addEventListener('click', sayAgain);
+  var armT = null;
+  $('again').addEventListener('click', function () {
+    if (mode !== 'play' || tut === 1) return;
+    var b = $('again');
+    if (!b.classList.contains('armed')) { b.classList.add('armed'); clearTimeout(armT); armT = setTimeout(function () { b.classList.remove('armed'); }, 2500); return; }
+    b.classList.remove('armed'); clearTimeout(armT); restartRound();
+  });
+  /* starting this one again: the same round (same space, same patches), with the instruction said again */
+  function restartRound() {
+    var keep = R; clearAll(); setRound(keep); mode = 'play'; hintLevel = 0;
+    var o = opening(); Speaker.tell(o[0], null, o[1]); render(); setTimers();
+  }
+  $('levelnext').addEventListener('click', function () { startLevel(); });
+  function howTo() { unlockAudio(); Speaker.init(); $('cover').hidden = true; $('levelend').hidden = true; ri = 0; done = [false, false, false]; startRound(true, true); }
+  $('how').addEventListener('click', howTo);
+  $('how2').addEventListener('click', howTo);
+  $('play').addEventListener('click', function () { unlockAudio(); Speaker.init(); startLevel(); });
+
+  /* ---------- grown-up corner: hold the star dots 2 s, answer a two-digit multiplication ---------- */
+  var pT = null, back = 'play';
+  function pStart() { clearTimeout(pT); pT = setTimeout(openGate, PARENT_MS); }
+  function pEnd() { clearTimeout(pT); }
+  $('dots').addEventListener('pointerdown', pStart);
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { $('dots').addEventListener(ev, pEnd); });
+  $('dots').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openGate(); } });
+  function openGate() {
+    if (mode !== 'play') return;
+    back = mode; pauseGame(); mode = 'adult';
+    var a = 13 + Math.floor(Math.random() * 7), b = 7 + Math.floor(Math.random() * 6), right = a * b;
+    $('sum').textContent = 'What is ' + a + ' × ' + b + '?';
+    var opts = [right, right + 10, right - 10, right + 3, right - 7].sort(function () { return Math.random() - 0.5; }), box = $('sumopts'); box.innerHTML = '';
+    opts.forEach(function (v) {
+      var bt = el('button', 'opt', String(v));
+      bt.addEventListener('click', function () { $('gate').hidden = true; if (v === right) openParent(); else closeAdult(); });
+      box.appendChild(bt);
+    });
+    $('gate').hidden = false;
+  }
+  function closeAdult() {
+    $('gate').hidden = true; $('parent').hidden = true;
+    if (mode !== 'adult') { mode = 'play'; startRound(false); return; }
+    mode = back; resumeGame();                       /* carry on exactly where the round was */
+  }
+  function openParent() { voices(); $('parent').hidden = false; }
+  function voices() {
+    var box = $('s-voice'); box.innerHTML = '';
+    function add(label, on, fn) { var bt = el('button', on ? 'on' : '', label); bt.addEventListener('click', fn); box.appendChild(bt); }
+    Speaker.list.forEach(function (v) {
+      add('🔊 ' + v.name.replace(/\(.*\)/, '').trim().slice(0, 18), !Speaker.off && Speaker.voice === v, function () {
+        Speaker.off = false; Speaker.chosen = true; Speaker.voice = v; Speaker.gen++; speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance("Hi! I'm Hedgy. Let's finish the picture!"); u.voice = v; u.lang = 'en-US'; u.rate = 0.9; u.pitch = 1.15; speechSynthesis.speak(u); voices();
+      });
+    });
+    add('📝 Captions + sounds only', Speaker.off || !Speaker.voice, function () { Speaker.off = true; voices(); });
+  }
+  $('pdone').addEventListener('click', closeAdult);
+
+  var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (mode === 'play' || mode === 'celebrate' || mode === 'ending' || mode === 'resolve') render(); }, 120); });
+  Speaker.init(); paintHedgy(); renderDots();
+
+})();
+</script>
+</body>
+</html>

@@ -64,7 +64,10 @@ body {
 #board { position: relative; display: grid; gap: 3px; padding: 6px; border-radius: 18px; background: #fff; box-shadow: 0 4px 0 #cfc6b0, 0 0 0 4px #e9e1cf; }
 .cell { position: relative; width: var(--cs); height: var(--cs); border-radius: 10px; display: grid; place-items: center; line-height: 1; font-size: calc(var(--cs) * .5); font-weight: 900; color: #3a2a00; }
 .cell { isolation: isolate; }
-.cell .sl { position: absolute; inset: 0; overflow: hidden; border-radius: 7px; z-index: -1; pointer-events: none; }
+.cell { --b: 0px; }
+.cell.hz { --b: 3px; }
+.cell.pc { --b: 4px; }
+.cell .sl { position: absolute; inset: calc(var(--b) * -1); overflow: hidden; border-radius: 7px; z-index: -1; pointer-events: none; }
 .cell .sl i { position: absolute; display: grid; place-items: center; font-style: normal; line-height: 1; }
 .cell.hz .sl { opacity: .28; filter: grayscale(.4); }
 .cell.hz { border: 3px dashed var(--gold-dark); background: #fff9e6 !important; cursor: pointer; }
@@ -941,14 +944,13 @@ body {
       }
       var slice = el('span', 'sl'), big = el('i', '', R.theme.emoji), bs = N * cs + 3 * (N - 1);   /* one big picture, cut into the board's squares */
       big.style.width = big.style.height = bs + 'px'; big.style.fontSize = Math.round(bs * 0.82) + 'px';
-      big.style.left = -(x * (cs + 3) + 3) + 'px'; big.style.top = -(y * (cs + 3) + 3) + 'px';
+      big.style.left = -(x * (cs + 3)) + 'px'; big.style.top = -(y * (cs + 3)) + 'px';
       slice.appendChild(big); cell.appendChild(slice);
       if (dk[k]) { var dt = el('span', 'dot' + (k === hintDot ? ' hint' : '')); cell.appendChild(dt); }
       if (hi >= 0) { cell.setAttribute('role', 'button'); cell.tabIndex = 0; cell.setAttribute('aria-label', filled[k] ? 'patch: tap to take it back' : 'glowing space'); }
       (function (x, y) { cell.addEventListener('click', function () { tapCell(x, y); }); cell.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapCell(x, y); } }); })(x, y);
       b.appendChild(cell);
     }
-    if (ending) b.appendChild(el('div', 'reward', R.theme.emoji));
     paintHedgy();
   }
   function renderPal() {

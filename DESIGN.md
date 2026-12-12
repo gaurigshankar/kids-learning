@@ -26,11 +26,17 @@
 
 ## 2. Plan first (required before code)
 
-Write this short plan in the PR description (or chat) and show it before building:
+Write this short plan in the PR description and get the parent's yes before building (see [WORKFLOW.md](WORKFLOW.md)):
 
 ```
 Story / goal in child words (<= 8 words, spoken)
-Math concept
+Math concept, and the strategy taught (one phrase)
+Objective: the child can ___; seen when ___ (what the parent watches for in the wrap-up)
+What he has already mastered (so this is not too easy) and what this adds
+For each level: what is new | the FIRST SCREEN (describe the picture; the goal must be a picture) |
+  the first tap | what a miss looks like (never "wrong") | why it is harder than the level before |
+  why there is only one right answer, or why every state can be finished
+Persistence: localStorage key (bump it when the level count or meaning changes)
 Objects (item emoji, target emoji, mascot)
 Interaction: the ONE state transition and how tap / drag / tap-select map to it
 Completion rule (auto-detected)
@@ -190,14 +196,15 @@ The invariants in Part A still apply. Adapt as follows:
 
 - Serve with `python3 -m http.server`. Test with touch emulation at iPhone portrait 390x844, iPhone landscape 844x390, iPad landscape 1180x820 and iPad portrait, and on a real iPad/iPhone when possible. Console must be clean.
 - Script: (1) ▶ cover then the opening line completes before the first instruction; (2) finish a round by tapping only, dragging only, and tap-select then tap; (3) drop on empty space and drop an item back on its own card (it must not stay faded; hints must continue); (4) tap a placed item (returns); (5) make an uneven result (wobble + "make it fair", nothing red; the L3 demo moves one item); (6) idle: L1/L2/demo at `HINT_MS`; touch during the demo stops it; double-tap the mascot (no second demo); (7) rotate / switch tabs mid-drag, and let a timer fire mid-drag (no stuck float, no frozen input); (8) two fingers; (9) reduced motion (static rings, wobble outline, no confetti, sound still plays); (10) speech unsupported (still playable, `#live` updates); (11) reload restores the level; private mode does not crash; (12) quick tap on 🏠 does nothing, a 1.5 s hold or Enter exits; (13) no page scroll or text selection; (14) iPhone landscape with a notch (pile not under the notch); (15) background the app and return (sound still works).
-- **If you cannot run a browser or device, state that explicitly in the PR and do not tick checklist boxes you did not run.** A headless Playwright smoke test (load, tap ▶, complete a round via `tapFriend`) is welcome.
-- Grep (against the file, not `COPY` wording): `grep -nEi "(#e53935|#f00\b|#ff0000|\bred\b|crimson|--bad|@keyframes shake|\bwrong\b|\bmissed\b|try again)" file.html` must return nothing. Check banned words in `COPY` by reading it.
+- A headless-Chrome screenshot script and an example level-playing bot are in `tools/browser-test/` (see WORKFLOW.md). They check that a game loads, fits and can be finished with the hint system and synthetic clicks; they do not test touch or drag code or comprehension, so §14 still applies.
+- **If you cannot run a browser or device, state that explicitly in the PR and do not tick checklist boxes you did not run.** The scripts in `tools/browser-test/` can do the load/fit/finish checks.
+- Grep (against the file, not `COPY` wording): `grep -nEi "(#e53935|#f00\b|#ff0000|\bred\b|crimson|--bad|@keyframes shake|\bwrong\b|\bmissed\b|try again|❌|⭕|❓)" file.html` must return nothing. Check banned words in `COPY` by reading it (§7 lists them). Also avoid 🎉 in new games (it contains red; Weeks 1-5 still use it, Picture Patches uses 🌟); this is a manual check, not in the grep, so older games stay clean against it.
 
 ## 15. Known gaps / reference deviations
 
 **Planned deviations (turn-taking games):** (1) a **caption bubble** under the top bar shows the spoken line as a picture plus text (tap to hear it again). This breaks §1.4 on purpose: the words are for the grown-up and for children starting to read; the pictures carry the meaning. (2) Level 1 idle hints come at 6/12/20 s instead of §12's 8/16/30 s. (3) `Speaker` is a stricter version of §7: every line gets a generation number, callbacks from replaced lines are ignored, instructions (`tell`) are never cut off by passing comments (`say`), and a failed speech engine falls back to silent timing. Copy this version into new games. (4) The caption stays visible until the next line replaces it (no fade), so a child who missed the voice can still see the picture. (5) Secret Hoop draws small things at under half the size of big ones, below the 48 px item floor (the size difference is the content; tap targets stay full size). (6) Picture Patches draws the patches in its tray from squares under 48 px so four patches and the turn button fit on a narrow screen; the buttons that hold them are 64 px (52-60 px with four patches on a narrow phone), and the board squares are at least 34 px (they are targets only as part of a glowing space). The game is tap-only (select a patch, turn it, tap the space), like Make Ten and Secret Hoop; there is no drag.
 
-Not built: parent area, stickers (if added: collection-only, nothing lost), leftovers level, a picture speech bubble on the mascot, an automated browser test, keyboard operation of pile/placed items, dark mode (a light theme is acceptable here), Home Screen/offline support.
+Not built: parent area, stickers (if added: collection-only, nothing lost), leftovers level, a picture speech bubble on the mascot, a full automated touch/drag test (only a smoke-test bot exists, see `tools/browser-test/`), keyboard operation of pile/placed items, dark mode (a light theme is acceptable here), Home Screen/offline support.
 
 Reference notes (fix when touching the file, do not copy blindly): `render()` rebuilds `innerHTML` each time (stable pile cells hide most flicker; keyed updates would be better); `REDUCED` is read once at load; a few off-palette literals (`#136b2c`, `#fff3d1`, `rgba(30,91,216,.3)`); placed items are 8 px apart which is the minimum gap; portrait `layoutPile` and the slot floors can still force a layout taller than the screen on very small phones, in which case reduce the item count rather than the floors.
 
@@ -268,6 +275,7 @@ Weeks 1-2 were reviewed by an Opus design review and two Codex reviews (high rea
 - Deviation (§15): patches in the tray are drawn from small squares (under 48 px) so up to four patches and the turn button fit on a narrow screen; the buttons that hold them stay at least 64 px.
 
 **Process**
+- The process and the definition of done are in [WORKFLOW.md](WORKFLOW.md).
 - Before shipping an exercise, run an independent review (Codex at high reasoning effort, or an Opus design review) and list each finding with its disposition (fixed / deferred with reason / rejected with reason) in the PR. Treat the parent's real-iPad notes as the final gate before the next exercise.
 
 ## 16. Acceptance checklist

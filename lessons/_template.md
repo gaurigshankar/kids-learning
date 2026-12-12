@@ -3,6 +3,7 @@
 **Math idea:** one sentence.
 **Strategy of the week:** draw a picture | build it with objects | look for a pattern | try and adjust | make a list or table | work backward
 **Circle question:** one open-ended question.
+**Objective:** the child can ___ ; you see it when ___ (write what you saw on the discoveries page).
 **Time:** 25-30 minutes. **App:** `<file>.html` (optional, after the hands-on play).
 
 ## Materials

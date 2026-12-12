@@ -24,11 +24,8 @@ Turn on GitHub Pages (Settings > Pages > Deploy from branch > `main` / root), op
 
 ## Contributing
 
-Agents and contributors: read `AGENTS.md`, then `DESIGN.md` (mandatory standard for kindergarten exercises) before adding or changing an exercise.
+Agents and contributors: read `AGENTS.md`, then `DESIGN.md` (mandatory standard for kindergarten exercises) before adding or changing an exercise. The order of work and the definition of done are in [WORKFLOW.md](WORKFLOW.md); lessons learned are in [LEARNINGS.md](LEARNINGS.md).
 
 ## Home math club
 
-Building a new exercise (for people and AI agents): follow [WORKFLOW.md](WORKFLOW.md); lessons learned are in [LEARNINGS.md](LEARNINGS.md); browser test tools are in `tools/browser-test/`.
-
-
-`lessons/` has weekly parent-led lesson plans (25-30 min), `parent-guide/` has teaching moves, `discoveries/` has the "Things we discovered" journal template. Week 1 ([lesson](lessons/week-01.md)) pairs with `apple-picking.html`; Week 2 ([lesson](lessons/week-02.md)) with `counting-down.html`; Week 3 ([lesson](lessons/week-03.md), five short sessions) with `pattern-train.html`. Check the game logic with `node tools/verify-apple-picking.mjs`, `node tools/verify-counting-down.mjs` and `node tools/verify-patterns.mjs`.
+`lessons/` has weekly parent-led lesson plans (25-30 min), `parent-guide/` has teaching moves, `discoveries/` has the "Things we discovered" journal template. Week 1 ([lesson](lessons/week-01.md)) pairs with `apple-picking.html`; Week 2 ([lesson](lessons/week-02.md)) with `counting-down.html`; Week 3 ([lesson](lessons/week-03.md), five short sessions) with `pattern-train.html`. Check the game logic with the scripts in `tools/` (`for f in tools/verify-*.mjs; do node $f; done`); browser smoke tests are in `tools/browser-test/`.

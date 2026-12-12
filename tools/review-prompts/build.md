@@ -1,6 +1,6 @@
 # Build review prompt (copy, fill the <...>, send to the reviewer read-only)
 
-Review <file>.html, tools/verify-<name>.mjs and lessons/week-NN.md in /path/to/kids-learning for a kindergarten (ages 5-7) iPad game. Read DESIGN.md fully (§4 interaction, §6 hints, §12 sizes, §14 verification, §16 checklist, §17) and the storyboard at <path>. Do not run a browser; read the code. List concrete bugs with file:line, severity (blocker / important / nit) and a fix.
+Review <file>.html, tools/verify-<name>.mjs and lessons/week-NN.md in /path/to/kids-learning for a kindergarten (ages 5-7) iPad game. Read DESIGN.md fully (§4 interaction, §6 hints, §12 sizes, §14 verification, §16 checklist, §17) and the plan in the PR description <path or PR>. Read the code and the attached screenshots (first screen of every level at four sizes); you cannot run a browser, so say what you could not check. List concrete bugs with file:line, severity (blocker / important / nit) and a fix.
 
 Check at least:
 1. For single-answer puzzles: exactly one right answer per generated round; does the verifier really prove it (identical pieces, colour swaps, decoys, sampling vs exhaustive)? For open-ended activities: can every state be completed?

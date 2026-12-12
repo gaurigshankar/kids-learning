@@ -1,10 +1,13 @@
-import { open } from './cdp.mjs';
+import { open, cleanLogs } from './cdp.mjs';
 import { mkdtempSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 // Worked example: plays one level of picture-patches.html through the real UI using only hints and taps.
-// Usage: python3 -m http.server 8123 &   then   node tools/browser-test/picture-patches-bot.mjs <level> [w] [h] [maxms]
-const S = mkdtempSync(join(tmpdir(), 'bot-')) + '/';
-const L = +process.argv[2], W = +(process.argv[3] || 390), H = +(process.argv[4] || 844), MAXMS = +(process.argv[5] || 150000);
-const c = await open(W, H, 'http://localhost:8123/picture-patches.html');
+// Clicks with element.click(): this exercises the hint system and the game flow, not the touch/pointer/drag code.
+// Usage: python3 -m http.server 8123 --bind 127.0.0.1 &   then   node tools/browser-test/picture-patches-bot.mjs <level> [w] [h] [maxms]
+const S = mkdtempSync(join(tmpdir(), 'bot-')) + '/'; console.log('screenshots in', S);
+const L = Number(process.argv[2]);
+if (!Number.isInteger(L) || L < 1 || L > 9) { console.error('usage: picture-patches-bot.mjs <level 1-9> [w] [h] [maxms]'); process.exit(2); }
+const W = +(process.argv[3] || 390), H = +(process.argv[4] || 844), MAXMS = +(process.argv[5] || 150000);
+const c = await open(W, H, 'picture-patches.html');
 await c.eval(`localStorage.setItem('pp_v1', JSON.stringify({level:${L}})); location.reload()`); await c.wait(900);
 await c.eval("document.getElementById('play').click()"); await c.wait(500);
 const st = () => c.eval(`JSON.stringify({cap:document.getElementById('ctxt').textContent, stars:[...document.querySelectorAll('#dots span.on')].length, lend:!document.getElementById('levelend').hidden, patches:[...document.querySelectorAll('#pal .pick')].map(b=>b.className.replace('pick ','')), hint:document.querySelectorAll('.hint,.cell.look').length})`);
@@ -30,7 +33,7 @@ while (Date.now() - t0 < MAXMS) {
 const s = JSON.parse(await st()); await c.shot(S + `L${L}-end.png`);
 console.log('level', L, 'rounds seen', rounds, 'levelend', s.lend, 'secs', Math.round((Date.now() - t0) / 1000));
 console.log(caps.join(' | '));
-const bad = c.logs.filter((l) => !/^log/.test(l));
+const bad = cleanLogs(c.logs);
 console.log('console:', bad.join('\n') || 'clean');
 c.close();
 if (!s.lend || bad.length) { console.error('FAIL: level did not finish or console not clean'); process.exit(1); }

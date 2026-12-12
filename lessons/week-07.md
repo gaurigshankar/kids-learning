@@ -13,7 +13,7 @@ Wilma the worm needs things made the right size. The child lays identical teal b
 1. **Cover and count.** Tap the block pile; a block drops into the next space. When the ribbon is covered, "How many blocks long?" (three number cards). A wrong card numbers the blocks aloud, then the right card glows and he taps it.
 2. **Compare two ribbons.** He covers both ribbons. Matching blocks are joined by lines; the extra blocks glow. "How many more blocks?"
 3. **Spot the fair measure.** Three pictures of the same pencil measured with blocks. One is fair (same blocks, star to flag, touching). The others start late, leave a gap, overlap, or use one bigger block. A small "fair looks like this" strip stays at the top. A wrong pick shows an arrow at the exact problem.
-4. **Bigger block, fewer blocks.** One worm, two or three block sizes. "Which needs more (fewer, the most, the fewest) blocks?" He predicts, then the worm is covered with every size and counted aloud.
+4. **Bigger block, fewer blocks.** One worm, two or three block sizes. "Which needs more (fewer, the most, the fewest) blocks?" The worm is already covered with every block size, row by row; he looks and picks the block whose row has the fewest (or most) pieces. A wrong pick or a right one then counts each row aloud.
 5. **Build a length from sticks.** A target ribbon with a number. Lay 2-block and 3-block sticks end to end to match it. A stick that is too long goes back; tap any stick to take it back; one slot left is not a dead end, because he can take a stick back.
 6. **How much longer?** A short stick and a long stick side by side. The empty spaces at the end of the short stick show the difference; he can tap them to fill them with numbered blocks, then picks the number.
 

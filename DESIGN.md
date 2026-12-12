@@ -269,7 +269,7 @@ Weeks 1-2 were reviewed by an Opus design review and two Codex reviews (high rea
 - Deviation (§15): patches in the tray are drawn from small squares (under 48 px) so up to four patches and the turn button fit on a narrow screen; the buttons that hold them stay at least 64 px.
 
 **Process**
-- The process is in [WORKFLOW.md](WORKFLOW.md). A board must **picture the goal** (a picture with a piece missing), never only a grid of coloured squares; the parent's cold read of Week 6 found this after every automated check passed.
+- The process is in [WORKFLOW.md](WORKFLOW.md).
 - Before shipping an exercise, run an independent review (Codex at high reasoning effort, or an Opus design review) and list each finding with its disposition (fixed / deferred with reason / rejected with reason) in the PR. Treat the parent's real-iPad notes as the final gate before the next exercise.
 
 ## 16. Acceptance checklist

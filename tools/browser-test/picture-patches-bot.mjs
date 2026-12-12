@@ -13,9 +13,9 @@ while (Date.now() - t0 < MAXMS) {
   const s = JSON.parse(await st()); if (!caps.length || caps[caps.length - 1] !== s.cap) caps.push(s.cap);
   if (s.lend) break;
   if (s.stars !== lastStars) { lastStars = s.stars; rounds++; }
-  // ask hint then click the target
+  // answer-card rounds: tap a random card (fuzzing); otherwise ask Hedgy for a hint and tap the hinted control
   const r = await c.eval(`(function(){
-    var b=document.getElementById('bobo'); 
+    var b=document.getElementById('bobo');
     function click(e){ e.click(); return true; }
     var ask=document.querySelector('#pal .pick[data-n]');
     if(ask){ var cards=[...document.querySelectorAll('#pal .pick[data-n]')]; var i=Math.floor(Math.random()*cards.length); return click(cards[i])?'card':''; }
@@ -30,5 +30,7 @@ while (Date.now() - t0 < MAXMS) {
 const s = JSON.parse(await st()); await c.shot(S + `L${L}-end.png`);
 console.log('level', L, 'rounds seen', rounds, 'levelend', s.lend, 'secs', Math.round((Date.now() - t0) / 1000));
 console.log(caps.join(' | '));
-console.log('console:', c.logs.filter((l) => !/^log/.test(l)).join('\n') || 'clean');
+const bad = c.logs.filter((l) => !/^log/.test(l));
+console.log('console:', bad.join('\n') || 'clean');
 c.close();
+if (!s.lend || bad.length) { console.error('FAIL: level did not finish or console not clean'); process.exit(1); }

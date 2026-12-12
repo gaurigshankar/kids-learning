@@ -7,7 +7,7 @@ import { join } from 'node:path';
 function findChrome() {
   if (process.env.CHROME) return process.env.CHROME;
   const base = process.env.HOME + '/.cache/ms-playwright';
-  const d = readdirSync(base).filter((n) => n.startsWith('chromium-')).sort().pop();
+  let d; try { d = readdirSync(base).filter((n) => n.startsWith('chromium-')).sort().pop(); } catch (e) {}
   if (!d) throw new Error('No Chrome found: set CHROME=/path/to/chrome');
   return join(base, d, 'chrome-linux64/chrome');
 }

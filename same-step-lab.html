@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Same-Step Lab</title>
+<style>
+:root {
+  --bg: #fbf7ee; --panel: #ffffff; --ink: #26303b; --muted: #8a8272; --line: #e3dccb;
+  --accent: #1e5bd8; --good: #1e8e3e; --gold: #f6b93b; --gold-dark: #b07800; --sky: #4aa8e8;
+  --btn: 56px; --P: min(92px, calc((100vw - 60px) / 4)); --Q: min(60px, calc((100vw - 64px) / 5)); --safe-b: env(safe-area-inset-bottom, 0px);
+  box-sizing: border-box;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body {
+  position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; touch-action: manipulation;
+  background: var(--bg); color: var(--ink);
+  font-family: "Nunito", "Avenir Next", "Trebuchet MS", system-ui, sans-serif;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+#app {
+  height: 100vh; height: 100dvh; display: grid; gap: 8px; padding: calc(env(safe-area-inset-top, 0px) + 8px) max(12px, env(safe-area-inset-right, 0px)) calc(var(--safe-b) + 10px) max(12px, env(safe-area-inset-left, 0px));
+  grid-template-rows: auto auto 1fr auto; grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "cap" "stage" "pal";
+  max-width: 1200px; margin: 0 auto;
+}
+
+/* top bar */
+#top { grid-area: top; display: flex; align-items: center; gap: 8px; min-height: 64px; }
+.ibtn {
+  position: relative; overflow: hidden; width: var(--btn); height: var(--btn); border-radius: 50%; flex: none;
+  border: 3px solid var(--line); background: var(--panel); font-size: calc(var(--btn) * .5); line-height: 1; padding: 0;
+  display: grid; place-items: center; cursor: pointer; color: var(--ink);
+}
+.ibtn:active { transform: scale(.92); }
+.ibtn.armed { border-color: var(--gold-dark); animation: pulse .6s infinite; }
+#home::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(30,91,216,.3); }
+#home.holding::after { height: 100%; transition: height 1.5s linear; }
+#home.nudge { border-color: var(--gold-dark); }
+#home.nudge::after { height: 100%; transition: height 1.5s linear; }
+#homehint { position: fixed; z-index: 130; padding: 4px 12px; border-radius: 16px; background: var(--panel); border: 3px solid var(--gold-dark); font-size: 26px; line-height: 1.1; pointer-events: none; }
+#homehint[hidden] { display: none; }
+#dots { flex: 1; display: flex; justify-content: center; align-items: center; gap: 3px; font-size: min(30px, 6.4vw); min-width: 0; min-height: var(--btn); }
+#dots span { filter: grayscale(1); opacity: .35; transition: all .3s; }
+#dots span.on { filter: none; opacity: 1; transform: scale(1.15); }
+@media (max-width: 420px) { #dots span.on { transform: none; } }
+#bobo { width: 72px; height: 72px; font-size: 48px; border-color: var(--gold); background: #fff3d1; animation: bounce 8s infinite; }
+#bobo.cheer { animation: jump .5s 2; }
+:focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
+.hgm { display: inline-block; width: 1em; height: 1em; line-height: 0; vertical-align: middle; }
+.hg { display: block; width: 100%; height: 100%; }
+
+/* caption: the spoken line, written and pictured, tap to hear it again */
+#cap { grid-area: cap; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 14px; background: var(--panel); border: 3px solid var(--line); border-radius: 24px; cursor: pointer; font-size: 20px; font-weight: 800; line-height: 1.15; }
+#cpic { font-size: 26px; white-space: nowrap; }
+#ctxt { flex: 1; min-width: 0; }
+#ghost { position: fixed; z-index: 120; font-size: 52px; line-height: 1; pointer-events: none; opacity: .9; transform-origin: 30% 10%; }
+#ghost[hidden] { display: none; }
+
+
+/* the stage: Wilma's things, lanes of units edge to edge */
+#stage { grid-area: stage; position: relative; min-height: 0; display: flex; align-items: center; justify-content: center; border-radius: 28px; background: linear-gradient(#cfe8f7 0%, #e8f5fb 55%, #d3ecbd 100%); padding: 46px 10px 10px; overflow: hidden; }
+#goal { position: absolute; top: 8px; left: 8px; z-index: 3; display: flex; align-items: center; gap: 6px; padding: 2px 12px 2px 8px; border-radius: 16px; background: var(--panel); border: 3px solid var(--gold); font-weight: 900; font-size: 22px; pointer-events: none; }
+#goal.good { border-color: var(--good); }
+.wm { display: inline-block; width: 46px; height: 26px; line-height: 0; }
+.wm svg { width: 100%; height: 100%; display: block; }
+#scene { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; width: 100%; }
+.lane { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.row { display: flex; align-items: center; gap: 3px; }
+.mk { width: 28px; flex: none; text-align: center; font-size: 24px; line-height: 1; color: var(--muted); }
+.u { position: relative; width: var(--u); height: var(--u); flex: none; border-radius: 10px; display: grid; place-items: center; font-weight: 900; font-size: calc(var(--u) * .48); color: #fff; line-height: 1; }
+.u.slot { border: 3px dashed var(--gold-dark); background: #fff9e6; color: var(--gold-dark); cursor: pointer; }
+.u.slot.look { animation: pulse 1.1s infinite; background: #ffe9a8; }
+.u.blk { background: var(--unit, #2aa39b); border: 3px solid rgba(255,255,255,.85); box-shadow: inset 0 -4px 0 rgba(0,0,0,.18); cursor: pointer; }
+.u.blk.last { box-shadow: 0 0 0 4px var(--gold), inset 0 -4px 0 rgba(0,0,0,.18); }
+.u.blk.drop { animation: hop .3s; }
+.u.blk.sa { border-top-left-radius: 14px; border-bottom-left-radius: 14px; }
+.u.blk.sz { border-top-right-radius: 14px; border-bottom-right-radius: 14px; }
+.u.blk.extra { box-shadow: 0 0 0 4px var(--gold), inset 0 -4px 0 rgba(0,0,0,.18); animation: pulse 1s infinite; }
+.u .lk { position: absolute; left: 50%; top: 100%; width: 3px; height: 12px; margin-left: -1.5px; background: #8a8272; }
+.longstick .u.blk { cursor: default; box-shadow: 0 0 0 3px var(--gold), inset 0 -4px 0 rgba(0,0,0,.18); }
+.brace { align-self: flex-start; height: 34px; border: 3px solid var(--gold-dark); border-bottom: 0; border-radius: 12px 12px 0 0; display: grid; place-items: center; font-size: 24px; font-weight: 900; color: var(--gold-dark); margin-bottom: -10px; }
+.cbsw { flex: none; width: 28px; height: 28px; border-radius: 8px; border: 2px solid rgba(255,255,255,.9); }
+.tnum { padding: 2px 18px; border-radius: 16px; background: var(--panel); border: 3px solid var(--gold); font-size: 34px; font-weight: 900; line-height: 1.2; }
+.pick.pile .pu { pointer-events: none; }
+.pick .plus { position: absolute; right: 6px; bottom: 6px; width: 26px; height: 26px; border-radius: 50%; background: var(--gold); border: 3px solid var(--gold-dark); color: #3a2a00; font-weight: 900; font-size: 20px; line-height: 20px; text-align: center; }
+.pick.supply { width: auto; min-width: var(--P); padding: 0 12px; display: flex; align-items: center; justify-content: center; gap: 2px; }
+.pick.supply .su { display: block; width: 26px; height: 40px; border-radius: 6px; border: 2px solid rgba(255,255,255,.85); box-shadow: inset 0 -4px 0 rgba(0,0,0,.18); }
+.pick .ub { display: block; border-radius: 6px; border: 2px solid rgba(255,255,255,.85); box-shadow: inset 0 -4px 0 rgba(0,0,0,.18); }
+.pick.ret { animation: wob .4s 2; }
+/* level 3: pencils measured with blocks */
+.ref { display: flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 16px; background: var(--panel); border: 3px dashed var(--good); }
+.ref.look { animation: pulse 1s infinite; border-style: solid; }
+.exm { display: flex; align-items: center; gap: 8px; font-size: 24px; font-weight: 900; color: var(--muted); }
+.exm .exg { display: flex; gap: 2px; }
+.exm .su { display: block; width: 16px; height: 24px; border-radius: 4px; background: #2aa39b; }
+.tick { flex: none; width: 34px; height: 34px; border-radius: 9px; border: 3px solid var(--muted); background: #fff; display: grid; place-items: center; font-size: 24px; font-weight: 900; color: #fff; line-height: 1; }
+.tick.on { background: var(--good); border-color: var(--good); }
+.frames { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.frames.cols { flex-direction: row; }
+.frame { position: relative; border: 4px solid var(--line); border-radius: 20px; background: #fff; padding: 6px 8px; cursor: pointer; font: inherit; display: grid; place-items: center; }
+.frame.hint { border-color: var(--gold-dark); box-shadow: 0 0 0 5px var(--gold); animation: pulse 1s infinite; }
+.frame.ret { animation: wob .4s 2; outline: 4px solid var(--gold-dark); outline-offset: 2px; }
+.frame.off { pointer-events: none; opacity: .75; }
+.frame.sf .mk { animation: pulse .9s infinite; color: var(--gold-dark); }
+.fin { display: flex; align-items: center; gap: 4px; pointer-events: none; }
+.bar { position: relative; flex: none; }
+.bar .pen { position: absolute; left: 0; right: 0; top: 4px; bottom: 0; border-radius: 8px; background: #f3dfae; border: 2px solid #d9bf7e; }
+.bar .fb { position: absolute; border-radius: 6px; background: #2aa39b; border: 2px solid rgba(255,255,255,.9); box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
+.bar .fb.top { background: #35b8ae; box-shadow: 0 3px 0 rgba(0,0,0,.25); }
+.bar .mark { position: absolute; top: -12px; font-size: 22px; line-height: 1; color: var(--gold-dark); animation: point .9s infinite; }
+/* level 4: the worm and the covering */
+.worm { position: relative; border-radius: 17px; background: repeating-linear-gradient(90deg, #8fd46b 0 14px, #7cc85a 14px 28px); border: 3px solid #5da63f; display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; }
+.worm.look { animation: pulse 1s infinite; }
+.wface { font-size: 20px; }
+.cov .cvr { display: flex; gap: 0; }
+.cov .cb { height: 28px; border: 2px solid rgba(255,255,255,.9); border-radius: 6px; color: #fff; font-weight: 900; display: grid; place-items: center; font-size: 15px; }
+.reward { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; z-index: 4; pointer-events: none; animation: pop .6s; background: rgba(255,255,255,.55); }
+.reward .wm.big { width: 150px; height: 84px; }
+.reward .re { font-size: 84px; line-height: 1; filter: drop-shadow(0 4px 6px rgba(0,0,0,.25)); }
+@keyframes pop { 0% { transform: scale(.2); opacity: 0; } 70% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); } }
+.point { position: absolute; right: -8px; bottom: -4px; font-size: 34px; line-height: 1; animation: point .9s infinite; pointer-events: none; z-index: 5; }
+.pick.hint { border-color: var(--gold-dark); box-shadow: 0 0 0 5px var(--gold); animation: pulse 1s infinite; }
+.mini { display: inline-grid; vertical-align: middle; margin-left: 8px; }
+#app.nopal { grid-template-rows: auto auto 1fr; grid-template-areas: "top" "cap" "stage"; }
+#app.nopal #pal { display: none; }
+@media (orientation: landscape) and (min-aspect-ratio: 115/100) { #app.nopal { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "cap" "stage"; } }
+@media (prefers-reduced-motion: reduce) {
+  .u.slot.look, .u.blk.extra, .u.blk.drop, .ref.look, .frame.hint, .frame.sf .mk, .worm.look, .bar .mark, .reward, .pick.hint { animation: none; }
+  .u.slot.look { outline: 5px solid var(--gold-dark); outline-offset: 1px; }
+}
+
+/* choices */
+#pal { grid-area: pal; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; min-height: 96px; }
+#pal:empty { display: none; }
+.pick { position: relative; width: var(--P); height: var(--P); border-radius: 26px; border: 4px solid var(--line); background: var(--panel); font: inherit; color: var(--ink); line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.pick.sm { width: var(--Q); height: var(--Q); border-radius: 18px; }
+.pick:active { transform: scale(.93); }
+.pick.sel { border-color: var(--accent); box-shadow: 0 0 0 4px #bcd0f7; }
+.pick.hint { border-color: var(--gold-dark); box-shadow: 0 0 0 5px var(--gold); animation: pulse 1s infinite; }
+.pick.gone { visibility: hidden; pointer-events: none; }
+.pick.off { opacity: .5; pointer-events: none; }
+
+/* overlays */
+.overlay { position: fixed; inset: 0; z-index: 200; background: #fbf7ee; background: color-mix(in srgb, var(--bg) 94%, transparent); display: grid; place-items: center; align-content: center; gap: 18px; text-align: center; padding: 16px; }
+.overlay[hidden] { display: none; }
+.bigplay { width: 168px; height: 168px; border-radius: 50%; border: 0; background: var(--good); color: #fff; font-size: 84px; box-shadow: 0 10px 0 #136b2c; cursor: pointer; display: grid; place-items: center; padding: 0 0 0 10px; animation: pulse 1.2s infinite; }
+.bigplay:active { transform: translateY(6px); box-shadow: 0 4px 0 #136b2c; }
+.overlay .mascot { font-size: 96px; line-height: 1; }
+.overlay .stickers { font-size: 40px; max-width: 90vw; word-spacing: 6px; }
+.overlay .stars { font-size: 64px; letter-spacing: 6px; }
+.confetti { position: fixed; top: -40px; z-index: 150; pointer-events: none; font-size: 32px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.howbtn { width: 72px; height: 72px; font-size: 40px; margin-top: 6px; }
+/* grown-up corner */
+.adult { font-size: 20px; }
+.adult h2 { margin: 0; font-size: 24px; }
+.adult .grp { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.adult .grp button, .adult .opt {
+  min-width: 64px; min-height: 56px; padding: 0 16px; font: inherit; font-weight: 800; color: var(--ink);
+  background: var(--panel); border: 3px solid var(--line); border-radius: 16px; cursor: pointer;
+}
+.adult .grp button.on { border-color: var(--accent); background: #e6eefc; background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.adult .note { color: var(--muted); font-size: 16px; max-width: 460px; }
+
+@keyframes wob { 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+@keyframes pulse { 50% { transform: scale(1.05); } }
+@keyframes bounce { 0%, 90%, 100% { transform: none; } 94% { transform: translateY(-8px); } 97% { transform: none; } }
+@keyframes jump { 50% { transform: translateY(-14px) scale(1.1); } }
+@keyframes hop { 50% { transform: translateY(-18px) scale(1.12); } }
+@keyframes point { 50% { transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  #bobo, #bobo.cheer, .cell.hz.look, .cell.pc.land, .pick.hint, .point, .bigplay, .ibtn.armed, .pick.turning .patch, .pick.ret, .frame.ret, .pick.flipdemo .patch, .reward, .cell .dot.hint { animation: none; }
+  .pick.hint { box-shadow: 0 0 0 6px var(--gold-dark); }
+  .cell.hz.look { outline: 5px solid var(--gold-dark); outline-offset: 1px; }
+  #ghost { transition: none !important; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #top { min-height: 56px; } #cap { min-height: 40px; font-size: 18px; } #cpic { font-size: 22px; }
+  :root { --P: 72px; --Q: 52px; } #pal { min-height: 76px; }
+  #stage { padding-top: 40px; }
+}
+@media (orientation: portrait) and (max-height: 640px) { #stage { padding-top: 42px; } }
+@media (min-width: 700px) { :root { --btn: 64px; } }
+/* wide landscape: the patches become a tray on the left and the board keeps the full height */
+@media (orientation: landscape) and (min-aspect-ratio: 115/100) {
+  #app { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto 1fr; grid-template-areas: "top top" "cap cap" "pal stage"; }
+  #pal { display: grid; grid-template-columns: repeat(var(--pc, 2), auto); align-content: center; justify-content: center; min-height: 0; }
+  :root { --P: min(84px, 18vh); --Q: min(56px, 13vh); }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <button class="ibtn" id="home" aria-label="Hold to go home"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M3 16 L16 5 L29 16" fill="none" stroke="#1e5bd8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 15 V27 H25 V15" fill="#fff3d1" stroke="#1e5bd8" stroke-width="3" stroke-linejoin="round"/><rect x="13" y="19" width="6" height="8" rx="1" fill="#1e5bd8"/></svg></button>
+    <div id="dots" role="button" tabindex="0" aria-label="0 of 3 stars. Grown-up corner: hold, or press Enter"><span>⭐</span><span>⭐</span><span>⭐</span></div>
+    <button class="ibtn" id="say" aria-label="Say it again">🔊</button>
+    <button class="ibtn" id="again" aria-label="Start this one again">🔄</button>
+    <button class="ibtn" id="bobo" aria-label="Help"><span class="hgm"></span></button>
+  </div>
+  <div id="cap" role="button" tabindex="0" aria-label="Say it again"><span id="cpic"></span><span id="ctxt"></span><span aria-hidden="true">🔊</span></div>
+  <div id="stage">
+    <div id="goal"></div>
+    <div id="scene" role="group" aria-label="Wilma's things"></div>
+  </div>
+  <div id="pal" role="group" aria-label="Choices"></div>
+</div>
+
+<div class="overlay" id="cover">
+  <div class="mascot"><span class="hgm"></span><span class="wm big"></span></div>
+  <button class="bigplay" id="play" aria-label="Play">▶</button>
+  <button class="ibtn howbtn" id="how" aria-label="Show me how to play">👀</button>
+</div>
+<div class="overlay" id="levelend" hidden>
+  <div class="mascot"><span class="hgm happy"></span></div>
+  <div class="stars">⭐⭐⭐</div>
+  <div class="stickers" id="stickers" aria-hidden="true"></div>
+  <button class="bigplay" id="levelnext" aria-label="Next">▶</button>
+  <button class="ibtn howbtn" id="how2" aria-label="Show me how to play">👀</button>
+</div>
+<div class="overlay adult" id="gate" hidden role="dialog" aria-label="Grown-ups only">
+  <h2>Grown-ups only</h2>
+  <div id="sum"></div>
+  <div class="grp" id="sumopts"></div>
+</div>
+<div class="overlay adult" id="parent" hidden role="dialog" aria-label="Grown-up settings">
+  <h2>Grown-up corner</h2>
+  <div>Voice (tap to listen)</div><div class="grp" id="s-voice"></div>
+  <div class="note">If no friendly voice is installed, the game uses captions and sounds. Settings last until the page is closed.</div>
+  <button class="opt" id="pdone">Done</button>
+</div>
+<div id="ghost" hidden aria-hidden="true">👆</div>
+<div id="homehint" hidden aria-hidden="true">👆 ⏳</div>
+<div class="sr" id="live" aria-live="polite"></div>
+
+<script>
+(function () {
+
+  var $ = function (id) { return document.getElementById(id); };
+  var REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', function (e) { REDUCED = e.matches; }); } catch (e) {}
+
+  /* Hedgy: one hand-drawn inline SVG used everywhere (no emoji hedgehog, so it looks the same on every device) */
+  function hedgy(mood) {
+    var eyes = mood === 'happy'
+      ? '<path d="M23 43 Q26 39.5 29 43 M35 43 Q38 39.5 41 43" stroke="#26303b" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
+      : '<circle cx="26" cy="43" r="2.8" fill="#26303b"/><circle cx="38" cy="43" r="2.8" fill="#26303b"/><circle cx="27" cy="42" r="0.9" fill="#fff"/><circle cx="39" cy="42" r="0.9" fill="#fff"/>';
+    var mouth = mood === 'happy' ? '<path d="M26 52 Q32 60 38 52 Z" fill="#c4584a" stroke="#26303b" stroke-width="1.6" stroke-linejoin="round"/>' : '<path d="M27 53 Q32 57.5 37 53" stroke="#26303b" stroke-width="2" fill="none" stroke-linecap="round"/>';
+    return '<svg class="hg" viewBox="0 0 64 64" aria-hidden="true"><path d="M5 42 L8 24 L15 31 L17 14 L25 24 L32 9 L39 24 L47 14 L49 31 L56 24 L59 42 Z" fill="#5d3f27"/><ellipse cx="32" cy="43" rx="27" ry="18" fill="#7d5636"/><circle cx="16" cy="34" r="4.5" fill="#f1cfa4"/><circle cx="48" cy="34" r="4.5" fill="#f1cfa4"/><ellipse cx="32" cy="47" rx="18" ry="14.5" fill="#f1cfa4"/>' + eyes + '<circle cx="21" cy="49" r="3" fill="#f4a3a0" opacity=".7"/><circle cx="43" cy="49" r="3" fill="#f4a3a0" opacity=".7"/><ellipse cx="32" cy="48.5" rx="3.4" ry="2.6" fill="#26303b"/>' + mouth + '</svg>';
+  }
+  function paintHedgy() { var l = document.querySelectorAll('.hgm'), i; for (i = 0; i < l.length; i++) l[i].innerHTML = hedgy(l[i].classList.contains('happy') ? 'happy' : ''); }
+  /* Wilma: a friendly worm, one inline SVG used everywhere */
+  function wilma(happy) {
+    var mouth = happy ? '<path d="M58 24 Q64 33 70 24 Z" fill="#c4584a" stroke="#26303b" stroke-width="1.6" stroke-linejoin="round"/>' : '<path d="M58 25 Q64 30 70 25" stroke="#26303b" stroke-width="2" fill="none" stroke-linecap="round"/>';
+    return '<svg viewBox="0 0 80 44" aria-hidden="true"><circle cx="12" cy="30" r="9" fill="#8fd46b" stroke="#5da63f" stroke-width="2"/><circle cx="28" cy="30" r="9.5" fill="#7cc85a" stroke="#5da63f" stroke-width="2"/><circle cx="44" cy="30" r="10" fill="#8fd46b" stroke="#5da63f" stroke-width="2"/><circle cx="62" cy="22" r="15" fill="#9be07a" stroke="#5da63f" stroke-width="2"/><circle cx="56" cy="18" r="3" fill="#26303b"/><circle cx="68" cy="18" r="3" fill="#26303b"/><circle cx="57" cy="17" r="1" fill="#fff"/><circle cx="69" cy="17" r="1" fill="#fff"/>' + mouth + '</svg>';
+  }
+
+  /* LOGIC:BEGIN (pure game logic; tools/verify-same-step.mjs runs this exact block) */
+  var LEVELS = 6;
+  function shuffle(a, rnd) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function pick(a, rnd) { return a[Math.floor(rnd() * a.length)]; }
+  function between(lo, hi, rnd) { return lo + Math.floor(rnd() * (hi - lo + 1)); }
+  /* three different numbers in lo..hi, one of them the answer, in a random order */
+  function choices3(ans, lo, hi, rnd) {
+    var out = [ans], pool = [];
+    for (var v = lo; v <= hi; v++) if (v !== ans) pool.push(v);
+    pool = shuffle(pool, rnd); out.push(pool[0], pool[1]);
+    return shuffle(out, rnd);
+  }
+  var THINGS = ['🪵', '🌳', '🌻', '🌿', '🪜', '🐢'];     /* what Wilma is making in each level */
+
+  /* level 3: a picture of a pencil measured with blocks. blocks: {x, w, layer} in units; the pencil runs from 0 to L. */
+  function fairPic(L) { var b = [], i; for (i = 0; i < L; i++) b.push({ x: i, w: 1, layer: 0 }); return { blocks: b, mark: 0 }; }
+  function badPic(L, type, rnd) {
+    var b = [], i, k;
+    if (type === 'late') { for (i = 1; i < L; i++) b.push({ x: i, w: 1, layer: 0 }); return { blocks: b, mark: 0 }; }
+    if (type === 'gap') { k = between(1, L - 2, rnd); for (i = 0; i < L; i++) if (i !== k) b.push({ x: i, w: 1, layer: 0 }); return { blocks: b, mark: k }; }
+    if (type === 'overlap') { k = between(1, L - 1, rnd); for (i = 0; i < L; i++) b.push({ x: i, w: 1, layer: 0 }); b.push({ x: k, w: 1, layer: 1 }); return { blocks: b, mark: k }; }
+    k = between(0, L - 2, rnd);                                       /* 'big': one block twice as long */
+    for (i = 0; i < L; i++) { if (i === k) { b.push({ x: i, w: 2, layer: 0 }); i++; } else b.push({ x: i, w: 1, layer: 0 }); }
+    return { blocks: b, mark: k };
+  }
+  /* the defect of a picture, measured from its geometry only (never from a label) */
+  function measure(pic, L) {
+    var bl = pic.blocks, cuts = [], i, minX = 1e9, maxE = -1e9, sum = 0, widths = {}, covered = 0;
+    bl.forEach(function (q) { minX = Math.min(minX, q.x); maxE = Math.max(maxE, q.x + q.w); sum += q.w; widths[q.w] = 1; cuts.push(q.x, q.x + q.w); });
+    cuts = cuts.filter(function (v, j) { return cuts.indexOf(v) === j; }).sort(function (a, b) { return a - b; });
+    for (i = 0; i + 1 < cuts.length; i++) { var mid = (cuts[i] + cuts[i + 1]) / 2; if (bl.some(function (q) { return q.x <= mid && mid <= q.x + q.w; })) covered += cuts[i + 1] - cuts[i]; }
+    return { start: minX, end: maxE, gap: (maxE - minX) - covered, overlap: sum - covered, sizes: Object.keys(widths).length };
+  }
+  function defectOf(pic, L) {
+    var m = measure(pic, L), found = [];
+    if (m.start > 0) found.push('late');
+    if (m.gap > 0) found.push('gap');
+    if (m.overlap > 0) found.push('overlap');
+    if (m.sizes > 1) found.push('big');
+    if (m.end !== L && found.indexOf('late') < 0) found.push('end');
+    return found;
+  }
+  /* layout of the three pictures plus the reference strip, so nothing overflows (stage size in px) */
+  function fairLayout(stageW, stageH, L) {
+    var availH = stageH - 46 - 10, cols = stageW / Math.max(1, availH) >= 1.5, gap = 8, refH = 52, fw, u, fh, total;
+    if (cols) { fw = Math.floor((stageW - 20 - 2 * gap) / 3); u = Math.min(44, Math.floor((fw - 16 - 56) / L)); fh = Math.max(64, u + 28); total = refH + gap + fh; }
+    else { fw = stageW - 20; u = Math.min(44, Math.floor((fw - 16 - 56) / L)); fh = Math.max(64, u + 28); total = refH + 3 * (fh + gap); }
+    return { cols: cols, fw: fw, u: u, fh: fh, total: total, availH: availH };
+  }
+
+  /* level 5: sticks of 2 and 3 laid end to end into a ribbon of T slots */
+  function stickAdd(T, list, len) { var s = list.reduce(function (a, b) { return a + b; }, 0); return s + len > T ? null : list.concat([len]); }
+  function stickSum(list) { return list.reduce(function (a, b) { return a + b; }, 0); }
+  /* what to do next: add a stick that keeps the rest finishable, or take the last stick back when one slot is left */
+  function stickStep(T, list) {
+    var r = T - stickSum(list);
+    if (r === 0) return null;
+    if (r === 1) return { remove: list.length - 1 };
+    return { add: (r - 3 === 1 || r - 3 < 0) ? 2 : 3 };
+  }
+  /* every state a child can reach (lists of 2s and 3s with a total of at most T), and whether each one can be finished or emptied */
+  function stickGraph(T) {
+    var seen = {}, queue = [[]], states = [], ok = true;
+    seen[''] = true;
+    while (queue.length) {
+      var s = queue.shift(); states.push(s);
+      [2, 3].forEach(function (len) { var n = stickAdd(T, s, len); if (n && !seen[n.join(',')]) { seen[n.join(',')] = true; queue.push(n); } });
+    }
+    var canFinish = {};
+    states.forEach(function (s) {                                      /* finish: keep following the hint until the total is T */
+      var cur = s, guard = 0;
+      while (stickSum(cur) !== T && guard++ < 20) { var st = stickStep(T, cur); if (!st) break; cur = st.add ? cur.concat([st.add]) : cur.slice(0, cur.length - 1); }
+      canFinish[s.join(',')] = stickSum(cur) === T;
+    });
+    return { states: states, canFinish: canFinish };
+  }
+
+  function makeRound(level, ri, rnd) {
+    var R = { level: level, ri: ri, thing: THINGS[level - 1] }, a, b, d, i;
+    if (level === 1) {
+      var n = [4, 6, 8][ri]; R.kind = 'cover'; R.lanes = [n];
+      R.ask = { kind: 'count', answer: n, choices: choices3(n, 2, 10, rnd) };
+    } else if (level === 2) {
+      var dlo = [1, 2, 3][ri], dhi = [2, 3, 4][ri];
+      d = between(dlo, dhi, rnd); a = between(3, 7 - d, rnd); b = a + d;
+      R.kind = 'compare'; R.lanes = rnd() < 0.5 ? [a, b] : [b, a];
+      R.ask = { kind: 'more', answer: d, choices: choices3(d, 1, 5, rnd) };
+    } else if (level === 3) {
+      var L = [4, 5, 6][ri], types = shuffle(['late', 'gap', 'overlap', 'big'], rnd).slice(0, 2), pics = [fairPic(L)];
+      pics[0].defect = 'none';
+      types.forEach(function (t) { var p = badPic(L, t, rnd); p.defect = t; pics.push(p); });
+      pics = shuffle(pics, rnd);
+      R.kind = 'fair'; R.L = L; R.pics = pics;
+      R.ask = { kind: 'fair', answer: pics.findIndex(function (p) { return p.defect === 'none'; }) };
+    } else if (level === 4) {
+      var sizes, W, mode;
+      if (ri === 0) { sizes = [1, 2]; W = pick([4, 6, 8], rnd); mode = pick(['more', 'fewer'], rnd); }
+      else if (ri === 1) { sizes = pick([[2, 3], [1, 3]], rnd); W = 6; mode = pick(['more', 'fewer'], rnd); }
+      else { sizes = [1, 2, 3]; W = 6; mode = pick(['most', 'fewest'], rnd); }
+      sizes = shuffle(sizes, rnd);
+      var counts = sizes.map(function (s) { return W / s; }), best = (mode === 'more' || mode === 'most') ? Math.max.apply(null, counts) : Math.min.apply(null, counts);
+      R.kind = 'unit'; R.W = W; R.sizes = sizes; R.counts = counts;
+      R.ask = { kind: 'unit', mode: mode, answer: counts.indexOf(best) };
+    } else if (level === 5) {
+      var T = ri === 0 ? 5 : ri === 1 ? pick([4, 7], rnd) : pick([6, 8, 9], rnd);
+      R.kind = 'sticks'; R.T = T; R.sticks = [2, 3];
+    } else {
+      var pairs = [[[2, 3], [3, 4], [4, 5], [5, 6]], [[2, 4], [3, 5], [4, 6], [5, 7]], [[2, 5], [3, 6], [4, 7], [2, 6]]][ri], pr = pick(pairs, rnd);
+      R.kind = 'diff'; R.s = pr[0]; R.l = pr[1];
+      R.ask = { kind: 'diff', answer: pr[1] - pr[0], choices: choices3(pr[1] - pr[0], 1, 6, rnd) };
+    }
+    return R;
+  }
+  /* LOGIC:END */
+
+  var NOTES = [392, 440, 494, 523, 587, 659, 698, 784, 880, 988];
+  var WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  /* every line: 8 words or fewer. Each is shown as a caption with a picture, and spoken. */
+  var COPY = {
+    intro: "Make Wilma's things the right size!",
+    tapAdd: 'Tap to add a block.',
+    yours: 'Now you!',
+    howMany: 'How many blocks long?',
+    countWith: 'Count with me.',
+    coverBoth: 'Cover both ribbons.',
+    howMore: 'How many more blocks?',
+    extra: 'These blocks are extra.',
+    fair: 'Which one is like the tick?',
+    fairLook: 'Blocks touch. Star to flag.',
+    refLine: 'Fair looks like this.',
+    defect: { late: 'It starts late.', gap: 'There is a gap.', overlap: 'They overlap.', big: 'One block is bigger.' },
+    fairYes: 'Yes! Blocks touch, star to flag.',
+    more: 'Which needs more blocks?', fewer: 'Which needs fewer blocks?', most: 'Which needs the most blocks?', fewest: 'Which needs the fewest blocks?',
+    lookWorm: 'Look at the worm.',
+    coverBig: 'Cover the worm with big blocks.',
+    unitYes: 'Same worm, different blocks!',
+    sticks: 'Make the length with your sticks.',
+    tooLong: 'That one is too long.',
+    leftHere: 'This much is left.',
+    takeBack: 'Tap a stick to take it back.',
+    built: 'You built it!',
+    side: 'How much longer is this stick?',
+    strip: 'Count the extra part.',
+    tapGlow: 'Tap the glowing one.',
+    wilmaHappy: 'Wilma is happy!',
+    strategy: 'Same steps, edge to edge!',
+    skip: 'You finished this one. Next is harder.',
+    done: 'You did it!',
+    watch: 'Watch me!',
+    countLine: function (n) { return cap(WORDS[n]) + ' blocks long!'; },
+    moreLine: function (n) { return cap(WORDS[n]) + (n === 1 ? ' more block!' : ' more blocks!'); },
+    longerLine: function (n) { return cap(WORDS[n]) + ' longer!'; },
+    tapNum: function (n) { return WORDS[n]; },
+    counting: function (k) { return WORDS[k]; },
+    sizeCount: function (name, n) { return cap(name) + ' blocks: ' + WORDS[n] + '.'; }
+  };
+  var SIZE_NAMES = { 1: 'small', 2: 'middle', 3: 'big' };
+  var HOLD_MS = 1500, PARENT_MS = 2000, UNIT_COL = '#2aa39b', STICK_COL = { 2: '#2aa39b', 3: '#2aa39b' }, SIZE_COL = { 1: '#2aa39b', 2: '#6c8ee8', 3: '#9b6fd6' };
+
+  var level = 1, ri = 0, done = [false, false, false], R = null, S = null;
+  var mode = 'cover', hintLevel = 0, tut = 0, tutGen = 0, tutPaused = false, demoOn = false, demoGen = 0, resumeAs = '', introSeen = {};
+  var demoCut = 0, idleTimers = [], demoT = null, endT = null, nextT = null, resT = null, flashT = null, flashLong = false;
+  var numUpTo = 99, wrongN = 0, misses = 0, guide = false, showNums = false, cover = null, marks = {}, sf = false, extraShow = false, bad = -1;
+  try { var sv = JSON.parse(localStorage.getItem('ss_v1')); if (sv && sv.level >= 1 && sv.level <= LEVELS) level = sv.level; } catch (e) {}
+  function save() { try { localStorage.setItem('ss_v1', JSON.stringify({ level: level })); } catch (e) {} }
+  function showCaption(t, pic) { $('ctxt').textContent = t; $('cpic').textContent = pic || ''; }
+  /* ---------- sound: one voice at a time, in order ---------- */
+  var Speaker = {
+    ok: 'speechSynthesis' in window, voice: null, off: false, list: [],
+    last: '', lastPic: '', flip: false, gen: 0, busy: false, tm: null,
+    init: function () {
+      if (!this.ok) return; var self = this;
+      function pick() {
+        var vs = speechSynthesis.getVoices(); if (!vs.length) return;
+        /* only voices that are not robotic: never fall back to a rejected one (then it is captions + sounds) */
+        var bad = /espeak|mbrola|festival|pico|english \(america\)|compact/i;
+        var en = vs.filter(function (v) { return /^en/i.test(v.lang) && !bad.test(v.name); });
+        function score(v) {
+          var n = v.name, sc = 0;
+          if (/en[-_]US/i.test(v.lang)) sc += 20;
+          if (/Samantha|Ava|Allison|Nicky|Aria|Jenny|Ana|Emma|Zoe|Google US English|Natural|Neural|Premium|Enhanced/i.test(n)) sc += 30;
+          if (/Fred|Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Ralph|Junior|Kathy/i.test(n)) sc -= 100;
+          if (v.localService) sc += 5;
+          return sc;
+        }
+        en.sort(function (a, b) { return score(b) - score(a); });
+        self.list = en.filter(function (v) { return score(v) > -50; }).slice(0, 6);
+        if (!self.chosen) self.voice = self.list[0] || null;
+      }
+      pick(); speechSynthesis.onvoiceschanged = pick;
+    },
+    /* tell = an instruction or a result: never cut off by a passing comment, replayed by the speaker button */
+    tell: function (t, done, pic) { this.last = t; this.lastPic = pic || ''; this.speak(t, done, true, pic); },
+    /* say = a passing comment: dropped if an instruction is still being spoken (the picture already shows it) */
+    say: function (t, done, pic) { if (this.busy) { $('live').textContent = t; return; } this.speak(t, done, false, pic); },
+    speak: function (t, done, instr, pic) {
+      var self = this, g = ++this.gen; this.busy = !!instr; clearTimeout(this.tm);
+      this.flip = !this.flip; $('live').textContent = t + (this.flip ? '​' : ''); showCaption(t, pic);
+      var fired = false;
+      function fin() {
+        if (fired || g !== self.gen) return;            /* a newer line replaced this one: its callbacks are void */
+        fired = true; clearTimeout(self.tm); self.busy = false;
+        if (done) done();
+      }
+      if (!this.ok || this.off || !this.voice) { this.tm = setTimeout(fin, 900 + 70 * t.length); return; }   /* captions + sounds only */
+      try {
+        try { speechSynthesis.resume(); } catch (e0) {}
+        var wait = speechSynthesis.speaking || speechSynthesis.pending;
+        if (wait) speechSynthesis.cancel();
+        setTimeout(function () {
+          if (g !== self.gen) return;
+          var u = new SpeechSynthesisUtterance(t); u.lang = 'en-US'; u.rate = 0.9; u.pitch = 1.15; if (self.voice) u.voice = self.voice;
+          u.onstart = function () { if (g !== self.gen) return; clearTimeout(self.tm); self.tm = setTimeout(fin, 1500 + 90 * t.length); };
+          u.onend = function () { setTimeout(fin, 150); };
+          u.onerror = function (e) { if (e && (e.error === 'interrupted' || e.error === 'canceled')) return; clearTimeout(self.tm); self.tm = setTimeout(fin, 900 + 70 * t.length); };   /* speech failed: behave like silent play */
+          speechSynthesis.speak(u);
+          clearTimeout(self.tm); self.tm = setTimeout(fin, 6000);   /* in case it never starts */
+        }, wait ? 60 : 0);
+      } catch (e) { this.tm = setTimeout(fin, 900 + 70 * t.length); }
+    },
+    stop: function () { this.gen++; this.busy = false; clearTimeout(this.tm); if (this.ok) { try { speechSynthesis.cancel(); } catch (e) {} } }
+  };
+  var actx = null;
+  function unlockAudio() {
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { actx = null; }
+  }
+  function tone(f1, f2, dur, delay) {
+    if (!actx) return;
+    try {
+      var t = actx.currentTime + (delay || 0), o = actx.createOscillator(), g = actx.createGain();
+      o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+    } catch (e) {}
+  }
+  function resumeAudio() { if (actx && actx.state !== 'running') { try { actx.resume(); } catch (e) {} } }
+  var Sfx = {
+    pop: function () { tone(520, 880, 0.08); },
+    boing: function () { tone(400, 200, 0.15); },
+    note: function (i) { var f = NOTES[Math.max(0, Math.min(9, i))]; tone(f, f, 0.2); },
+    hedgy: function () { tone(392, 392, 0.1); tone(330, 330, 0.1, 0.1); tone(392, 392, 0.16, 0.2); },
+    chime: function () { tone(523, 523, 0.18, 0); tone(659, 659, 0.18, 0.15); tone(784, 784, 0.3, 0.3); tone(1047, 1047, 0.4, 0.5); }
+  };
+
+
+  /* ---------- helpers ---------- */
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+  function clearTimers() { idleTimers.forEach(clearTimeout); idleTimers = []; }
+  function clearAll() {
+    clearTimers(); [demoT, endT, nextT, resT, flashT].forEach(clearTimeout);
+    demoT = endT = nextT = resT = flashT = null; demoOn = false; demoGen++; tut = 0; tutGen++; clearVis(); numUpTo = 99;
+    guide = false; showNums = false; cover = null; marks = {}; sf = false; extraShow = false; bad = -1; flashLong = false;
+  }
+  function setTimers() {
+    clearTimers();
+    if (mode !== 'play' || tut === 1) return;
+    var H = [8000, 16000, 30000];
+    idleTimers = [setTimeout(function () { escalate(1); }, H[0]), setTimeout(function () { escalate(2); }, H[1]), setTimeout(function () { escalate(3); }, H[2])];
+  }
+  var visT = [];
+  function vt(f, ms) { visT.push(setTimeout(f, ms)); }
+  function clearVis() { visT.forEach(clearTimeout); visT = []; $('ghost').hidden = true; $('bobo').classList.remove('cheer'); }
+  function wobbleHedgy() { var b = $('bobo'); b.classList.remove('cheer'); void b.offsetWidth; b.classList.add('cheer'); vt(function () { b.classList.remove('cheer'); }, 700); }
+  /* a hand that glides to an element and taps it (tutorial, intro and demo only) */
+  function ghostTap(target, cb) {
+    if (!target) { cb(); return; }
+    var g = $('ghost'), r = target.getBoundingClientRect(), x = r.left + r.width / 2 - 14, y = r.top + r.height * 0.4;
+    g.hidden = false; g.style.transition = 'none'; g.style.transform = 'none'; g.style.left = x + 'px'; g.style.top = Math.min(window.innerHeight - 80, y + 160) + 'px';
+    void g.offsetWidth; g.style.transition = 'left .7s ease-in-out, top .7s ease-in-out, transform .15s'; g.style.top = y + 'px';
+    vt(function () { g.style.transform = 'scale(.8)'; }, 750);
+    vt(function () { g.hidden = true; g.style.transform = 'none'; cb(); }, 950);
+  }
+
+  /* ---------- round state: S is written ONLY by act() ---------- */
+  function setRound(r) {
+    R = r; numUpTo = 99; wrongN = 0; misses = 0; guide = false; showNums = false; cover = null; marks = {}; sf = false; extraShow = false; bad = -1; flashLong = false;
+    act({ kind: 'reset', round: r });
+  }
+  function firstOpen() { var i; for (i = 0; i < S.lanes.length; i++) if (S.lanes[i].length < R.lanes[i]) return i; return -1; }
+  function allFull() { return S.lanes.every(function (l, i) { return l.length >= R.lanes[i]; }); }
+  function act(a) {
+    var li;
+    if (a.kind === 'reset') {
+      var r = a.round;
+      S = { lanes: r.kind === 'sticks' ? [[]] : r.lanes ? r.lanes.map(function () { return []; }) : [], strip: 0, phase: (r.kind === 'cover' || r.kind === 'compare' || r.kind === 'sticks') ? 'build' : 'ask' };
+      return { ok: true };
+    }
+    if (a.kind === 'add') {
+      if (R.kind === 'sticks') {
+        var nl = stickAdd(R.T, S.lanes[0], a.len); if (!nl) return { ok: false, why: 'long' };
+        S.lanes[0] = nl; return { ok: true, full: stickSum(nl) === R.T };
+      }
+      li = a.lane != null ? a.lane : firstOpen(); if (li < 0 || S.lanes[li].length >= R.lanes[li]) return { ok: false };
+      S.lanes[li].push(1); if (allFull()) S.phase = 'ask'; return { ok: true, lane: li, n: S.lanes[li].length, full: allFull() };
+    }
+    if (a.kind === 'remove') {
+      if (!S.lanes[a.lane] || a.idx < 0 || a.idx >= S.lanes[a.lane].length) return { ok: false };
+      S.lanes[a.lane].splice(a.idx, 1); if (R.kind !== 'sticks') S.phase = allFull() ? 'ask' : 'build'; return { ok: true };
+    }
+    if (a.kind === 'strip') {
+      var d = R.l - R.s, i = Math.max(0, Math.min(d, a.i));
+      S.strip = i < S.strip ? i : Math.min(d, i + 1); if (a.to != null) S.strip = Math.max(0, Math.min(d, a.to));
+      return { ok: true, n: S.strip };
+    }
+    return { ok: false };
+  }
+  function correct() { return R.kind === 'fair' || R.kind === 'unit' ? R.ask.answer : R.ask.answer; }
+  /* what the child should do next (for hints and demos) */
+  function nextStep() {
+    if (S.phase === 'build') {
+      if (R.kind === 'sticks') { var st = stickStep(R.T, S.lanes[0]); return st ? (st.add ? { supply: st.add } : { remove: st.remove }) : null; }
+      return { pile: true };
+    }
+    if (R.kind === 'fair') return { frame: R.ask.answer };
+    if (R.kind === 'unit') return { card: R.ask.answer };
+    if (R.kind === 'diff' && S.strip < R.l - R.s && hintLevel < 2) return { strip: true, card: R.ask.answer };
+    return { card: R.ask.answer };
+  }
+  function askLine() {
+    if (R.kind === 'cover') return [COPY.howMany, '🔢'];
+    if (R.kind === 'compare') return [COPY.howMore, '🔢'];
+    if (R.kind === 'fair') return [COPY.fair, '✅'];
+    if (R.kind === 'unit') return [COPY[R.ask.mode], '🧱'];
+    if (R.kind === 'diff') return [COPY.side, '📏'];
+    return [COPY.sticks, '🪵'];
+  }
+  function opening() {
+    if (S.phase === 'ask') return askLine();
+    if (R.kind === 'compare') return [COPY.coverBoth, '🪵'];
+    if (R.kind === 'sticks') return [COPY.sticks, '🪵'];
+    return [COPY.intro, '🪱'];
+  }
+
+  /* ---------- game flow ---------- */
+  function startLevel(noTut) {
+    $('cover').hidden = true; $('levelend').hidden = true;
+    ri = 0; done = [false, false, false]; startRound(true, false, noTut);
+  }
+  function startRound(speak, force, noTut) {
+    clearAll(); setRound(makeRound(level, ri, Math.random));
+    mode = 'play'; hintLevel = 0;
+    var g = tutGen, o = opening();
+    if (speak) {
+      if (ri === 0 && (force || !introSeen[level]) && !noTut) { introSeen[level] = true; tut = 1; Speaker.tell(R.level === 1 ? COPY.intro : o[0], function () { if (g === tutGen) introDemo(g); }, o[1]); }
+      else Speaker.tell(o[0], function () { if (g === tutGen && mode === 'play' && !tut && S.phase === 'build') Speaker.say(R.kind === 'sticks' ? '' : COPY.tapAdd, null, '👆'); }, o[1]);
+    }
+    render(); if (!tut) setTimers();
+  }
+  function pileEl() { return $('pal').querySelector('.pile'); }
+  function supplyEl(len) { return $('pal').querySelector('[data-len="' + len + '"]'); }
+  function cardEl(c) { return $('pal').querySelector('[data-c="' + c + '"]'); }
+  function frameEl(i) { return document.querySelector('.frame[data-f="' + i + '"]'); }
+  function slotEl(i) { return document.querySelectorAll('#scene .u.slot')[i || 0] || null; }
+  /* the first round of every level: the hand shows the one new thing, then hands the round to the child */
+  function introDemo(g) {
+    function ok() { return g === tutGen && tut === 1 && mode === 'play'; }
+    function later(ms, f) { vt(function () { if (ok()) f(); }, ms); }
+    function finish() { if (!ok()) return; tut = 0; showNums = false; cover = null; sf = false; hintLevel = 1; render(); setTimers(); Speaker.tell(COPY.yours, null, '🧒'); }
+    function addDemo(k, left) {
+      ghostTap(pileEl(), function () {
+        if (!ok()) return; var r = act({ kind: 'add' }); showNums = R.kind === 'cover'; Sfx.note(r.n || 1); render();
+        if (R.kind === 'cover') Speaker.tell(COPY.counting(r.n), null, '🔢');
+        if (left > 1) later(700, function () { addDemo(k + 1, left - 1); }); else later(900, finish);
+      });
+    }
+    if (R.kind === 'cover' || R.kind === 'compare') { addDemo(0, 2); return; }
+    if (R.kind === 'sticks') { ghostTap(supplyEl(2), function () { if (!ok()) return; act({ kind: 'add', len: 2 }); Sfx.pop(); render(); later(900, finish); }); return; }
+    if (R.kind === 'fair') { ghostTap($('ref'), function () { if (!ok()) return; sf = true; render(); Speaker.tell(COPY.fairLook, null, '⭐'); later(2200, finish); }); return; }
+    if (R.kind === 'unit') { cover = [R.sizes.indexOf(Math.max.apply(null, R.sizes))]; render(); Speaker.tell(COPY.coverBig, null, '🧱'); later(3200, finish); return; }
+    if (R.kind === 'diff') { ghostTap(slotEl(0), function () { if (!ok()) return; act({ kind: 'strip', i: 0 }); Sfx.pop(); render(); later(900, finish); }); return; }
+    finish();
+  }
+  function escalate(n) {
+    if (mode !== 'play' || demoOn || tut === 1) return;
+    if (n <= hintLevel && n !== 3) return;
+    hintLevel = Math.max(hintLevel, n);
+    if (hintLevel === 3) { demo(); return; }
+    var k = R.kind, ask = S.phase === 'ask', o = askLine();
+    if (!ask) {
+      var st = nextStep();
+      if (hintLevel === 1) Speaker.tell(st && st.remove != null ? COPY.takeBack : R.kind === 'sticks' ? COPY.sticks : COPY.tapAdd, null, st && st.remove != null ? '↩' : '👆');
+      else Speaker.tell(R.kind === 'sticks' ? COPY.leftHere : COPY.tapAdd, null, '👀');
+    } else if (hintLevel === 1) {
+      if (k === 'cover' || k === 'compare') { showNums = true; Speaker.tell(COPY.countWith, null, '🔢'); }
+      else if (k === 'fair') { Speaker.tell(COPY.refLine, null, '⭐'); }
+      else if (k === 'unit') { Speaker.tell(COPY.lookWorm, null, '👀'); }
+      else Speaker.tell(COPY.strip, null, '📏');
+    } else {
+      if (k === 'compare') { extraShow = true; showNums = true; Speaker.tell(COPY.extra, null, '👀'); }
+      else if (k === 'cover') { showNums = true; Speaker.tell(COPY.countWith, null, '🔢'); }
+      else if (k === 'fair') { sf = true; Speaker.tell(COPY.fairLook, null, '⭐'); }
+      else if (k === 'unit') { cover = R.sizes.map(function (s, i) { return i; }); Speaker.tell(COPY.lookWorm, null, '👀'); }
+      else { act({ kind: 'strip', i: 0, to: R.l - R.s }); Speaker.tell(COPY.strip, null, '📏'); }
+    }
+    render();
+  }
+  function boboTap() {
+    if (Date.now() - demoCut < 500) return;                      /* the same touch just cancelled a demo: do not start another */
+    if (tut === 1) { wobbleHedgy(); return; }
+    if (mode !== 'play') { sayAgain(); return; }
+    escalate(Math.min(3, hintLevel + 1));
+  }
+  function sayAgain() {
+    if (tut === 1) { wobbleHedgy(); return; }
+    if (Speaker.last) Speaker.tell(Speaker.last, null, Speaker.lastPic); else { var o = opening(); Speaker.tell(o[0], null, o[1]); }
+  }
+  function stopDemo() { if (!demoOn) return; demoCut = Date.now(); demoOn = false; demoGen++; clearTimeout(demoT); demoT = null; $('ghost').hidden = true; hintLevel = 0; setTimers(); }
+  /* the demo only points: the hand glides to the next thing and stops, then hands the round back */
+  function demo() {
+    clearTimers(); Speaker.tell(COPY.watch, null, '👀'); hintLevel = 3; demoOn = true; var dg = ++demoGen; render();
+    function live() { return demoOn && dg === demoGen && mode === 'play'; }
+    function back() { if (!live()) return; demoOn = false; hintLevel = 0; render(); setTimers(); }
+    demoT = setTimeout(function () {
+      demoT = null; if (!live()) return;
+      var st = nextStep(), t = null;
+      if (!st) { back(); return; }
+      if (st.pile) t = pileEl(); else if (st.supply) t = supplyEl(st.supply); else if (st.remove != null) t = document.querySelectorAll('#scene .u.blk')[0];
+      else if (st.frame != null) t = frameEl(st.frame); else if (st.card != null) t = cardEl(st.card);
+      ghostTap(t, back);
+    }, 1300);
+  }
+
+  /* ---------- taps ---------- */
+  function guard() { if (mode !== 'play') return false; if (tut === 1) { wobbleHedgy(); return false; } stopDemo(); return true; }
+  function afterBuild(r) {
+    if (r.full && R.kind === 'sticks') { complete(); return; }
+    render();
+    if (r.full) { var o = askLine(); Speaker.tell(o[0], null, o[1]); }
+    setTimers();
+  }
+  function tapPile() {
+    if (!guard()) return; clearTimers(); hintLevel = 0;
+    var r = act({ kind: 'add' }); if (!r.ok) { setTimers(); return; }
+    Sfx.note(r.n); lastAdd = r.lane + ',' + r.n; afterBuild(r);
+  }
+  function tapSlot() { if (R.kind === 'cover' || R.kind === 'compare') tapPile(); }
+  var lastAdd = '';
+  function tapSupply(len) {
+    if (!guard() || S.phase !== 'build') return; clearTimers(); hintLevel = 0;
+    var r = act({ kind: 'add', len: len });
+    if (!r.ok) {                                                  /* too long: the stick goes back, and the room that is left shows */
+      misses++; wrongN++; Sfx.boing(); wobbleHedgy(); flashLong = true; mode = 'resolve'; render();
+      Speaker.tell(COPY.tooLong, null, '↔');
+      resT = setTimeout(function () { resT = null; if (mode !== 'resolve') return; mode = 'play'; flashLong = false; render(); setTimers(); if (misses >= 2) escalate(1); }, 1500);
+      return;
+    }
+    Sfx.note(stickSum(S.lanes[0])); afterBuild(r);
+  }
+  function tapUnit(lane, idx) {
+    if (!guard()) return; clearTimers();
+    var r = act({ kind: 'remove', lane: lane, idx: idx }); if (!r.ok) { setTimers(); return; }
+    Sfx.pop(); wrongN++; hintLevel = 0; guide = false; showNums = false; extraShow = false; bad = -1; render(); setTimers();
+  }
+  function tapStrip(i) {
+    if (!guard()) return; clearTimers();
+    var r = act({ kind: 'strip', i: i }); Sfx.note(r.n || 0); hintLevel = 0; render(); setTimers();
+  }
+  function tapCard(c) {
+    if (!guard() || S.phase !== 'ask' && R.kind !== 'fair') return;
+    clearTimers();
+    if (R.kind !== 'unit' && R.kind !== 'fair') Speaker.say(COPY.tapNum(c), null, '🔢');
+    if (c === R.ask.answer) { if (R.kind === 'unit') { reveal(); return; } complete(); return; }
+    miss(c);
+  }
+  /* level 4: a right prediction is tested too: every block size covers the worm and is counted */
+  function unitSeq(after) {
+    cover = []; var n = R.sizes.length;
+    (function step(i) {
+      resT = setTimeout(function () {
+        resT = null; if (mode !== 'resolve') return;
+        if (i < n) { cover.push(i); render(); Speaker.tell(COPY.sizeCount(SIZE_NAMES[R.sizes[i]], R.counts[i]), null, '🧱'); step(i + 1); } else after();
+      }, i === 0 ? 300 : 1800);
+    })(0);
+  }
+  function reveal() { mode = 'resolve'; render(); unitSeq(complete); }
+  /* a miss is information: the card returns, the evidence shows, then the right one glows and the child taps it */
+  function miss(c) {
+    misses++; wrongN++; Sfx.boing(); wobbleHedgy(); mode = 'resolve'; bad = c; var line, pic = '👀';
+    if (R.kind === 'cover' || R.kind === 'compare') {
+      var tot = Math.max.apply(null, S.lanes.map(function (l) { return l.length; })); showNums = true; numUpTo = 0; extraShow = false;
+      render(); Speaker.tell(R.kind === 'cover' ? COPY.countWith : COPY.extra, null, R.kind === 'cover' ? '🔢' : '👀');
+      (function step(k) { resT = setTimeout(function () { resT = null; if (mode !== 'resolve') return; if (k <= tot) { numUpTo = k; Sfx.note(k); if (k === tot) extraShow = R.kind === 'compare'; render(); step(k + 1); } else glow(); }, k === 0 ? 900 : 450); })(1);
+      return;
+    }
+    else if (R.kind === 'fair') { marks[c] = true; line = COPY.defect[R.pics[c].defect]; pic = '👆'; }
+    else if (R.kind === 'unit') { render(); unitSeq(glow); return; }
+    else {
+      line = COPY.strip; pic = '📏'; var ex6 = R.l - R.s; render(); Speaker.tell(line, null, pic);
+      (function step(k) { resT = setTimeout(function () { resT = null; if (mode !== 'resolve') return; if (k <= ex6) { act({ kind: 'strip', i: 0, to: k }); Sfx.note(k); render(); step(k + 1); } else glow(); }, k === 1 ? 900 : 450); })(1);
+      return;
+    }
+    render(); Speaker.tell(line, null, pic);
+    resT = setTimeout(function () { resT = null; glow(); }, R.kind === 'unit' ? 3200 : 2600);
+  }
+  function glow() { if (mode !== 'resolve') return; mode = 'play'; bad = -1; guide = true; render(); Speaker.tell(COPY.tapGlow, null, '👆'); setTimers(); }
+  function complete() {
+    mode = 'ending'; clearTimers(); hintLevel = 0; guide = false; render();
+    var line = R.kind === 'cover' ? COPY.countLine(R.ask.answer) : R.kind === 'compare' ? COPY.moreLine(R.ask.answer) : R.kind === 'fair' ? COPY.fairYes : R.kind === 'unit' ? COPY.unitYes : R.kind === 'sticks' ? COPY.built : COPY.longerLine(R.ask.answer);
+    Sfx.chime(); Speaker.tell(line, null, R.thing);
+    endT = setTimeout(finish, 2600);
+  }
+  function finish() {
+    if (mode !== 'ending') return;
+    mode = 'celebrate'; clearTimers(); hintLevel = 0;
+    done[ri] = true; addSticker();
+    render(); renderDots();
+    Sfx.chime(); confetti();
+    var b = $('bobo'); b.firstChild.innerHTML = hedgy('happy'); b.classList.add('cheer'); vt(function () { b.firstChild.innerHTML = hedgy(); b.classList.remove('cheer'); }, 1200);
+    nextT = setTimeout(advance, 3000);
+  }
+  function advance() {
+    if (mode !== 'celebrate') return;
+    if (level === 1 && ri === 0 && wrongN === 0) { done = [true, true, true]; addSticker(); addSticker(); renderDots(); levelDone(true); return; }   /* a clean first round: skip ahead */
+    ri++; if (ri >= 3) levelDone(); else startRound(true);
+  }
+  var STICK = ['🪵', '🌳', '🌻', '🌿', '⭐', '🌻', '🍀', '🐢', '🦋'], got = [];
+  function addSticker() { got.push(STICK[got.length % STICK.length]); }
+  function levelDone(skipping) {
+    $('stickers').textContent = got.join(' ');
+    clearAll(); mode = 'levelend'; Sfx.chime(); Speaker.tell(skipping ? COPY.skip : level === LEVELS ? COPY.done : COPY.strategy, null, '⭐⭐⭐'); $('levelend').hidden = false;
+    if (level < LEVELS) level++;                  /* the last level simply repeats */
+    save();
+  }
+  function confetti() {
+    if (REDUCED) return;
+    var E = ['🌟', '⭐', '🪵', '✨'];
+    for (var i = 0; i < 24; i++) {
+      var c = el('div', 'confetti', E[i % E.length]); c.style.left = (Math.random() * 95) + 'vw'; document.body.appendChild(c);
+      (function (c) { var a = c.animate([{ transform: 'translateY(0) rotate(0)', opacity: 1 }, { transform: 'translateY(' + (window.innerHeight + 80) + 'px) rotate(' + (Math.random() * 540 - 270) + 'deg)', opacity: 1 }], { duration: 1000 + Math.random() * 250, delay: Math.random() * 200, easing: 'ease-in', fill: 'both' }); a.onfinish = function () { c.remove(); }; })(c);
+    }
+  }
+
+  /* ---------- rendering ---------- */
+  function renderDots() {
+    var d = $('dots').children, n = 0;
+    for (var i = 0; i < 3; i++) { d[i].className = done[i] ? 'on' : ''; if (done[i]) n++; }
+    $('dots').setAttribute('aria-label', n + ' of 3 stars. Grown-up corner: hold, or press Enter');
+  }
+  function mk(t) { return el('span', 'mk', t); }
+  function unitPx(n, pr, W) { return Math.max(30, Math.min(64, Math.floor((W - 64 - 3 * pr) / pr))); }   /* the star and the flag take 28 px each */
+  /* a lane: a start star, units edge to edge (wrapping into two rows with an arrow), an end flag */
+  function laneEl(o) {
+    var lane = el('div', 'lane'), pr = o.pr, rows = Math.ceil(o.n / pr), r, i, k, up = [], firstEmpty = -1;
+    (o.pieces || []).forEach(function (len, pi) { for (k = 0; k < len; k++) up.push({ pi: pi, k: k, len: len }); });
+    for (r = 0; r < rows; r++) {
+      var row = el('div', 'row'); row.appendChild(r === 0 ? mk('⭐') : mk(''));
+      for (i = r * pr; i < Math.min(o.n, (r + 1) * pr); i++) {
+        var u = el('div', 'u'), p = up[i];
+        u.style.setProperty('--u', o.u + 'px');
+        if (p) {
+          u.classList.add('blk'); u.style.setProperty('--unit', o.stick ? STICK_COL[p.len] : UNIT_COL);
+          if (o.stick) { if (p.k === 0) u.classList.add('sa'); if (p.k === p.len - 1) u.classList.add('sz'); }
+          if (o.nums && i < numUpTo) u.textContent = String(i + 1);
+          if (o.extraFrom != null && i >= o.extraFrom) u.classList.add('extra');
+          if (o.link && i < o.link) { u.appendChild(el('span', 'lk')); }
+          if (o.lastGlow && i === up.length - 1) u.classList.add('last');
+          if (lastAdd === o.id + ',' + (i + 1) && !o.stick) u.classList.add('drop');
+          u.setAttribute('role', 'button'); u.tabIndex = 0; u.setAttribute('aria-label', 'block ' + (i + 1) + ': tap to take it back');
+          (function (pi) { var f = function () { o.onUnit(pi); }; u.addEventListener('click', f); u.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }); })(p.pi);
+        } else {
+          u.classList.add('slot'); if (firstEmpty < 0) firstEmpty = i;
+          if (o.look && (o.lookAll || firstEmpty === i)) u.classList.add('look');
+          if (o.onSlot) { u.setAttribute('role', 'button'); u.tabIndex = 0; u.setAttribute('aria-label', 'empty space'); (function (ii) { u.addEventListener('click', function () { o.onSlot(ii); }); u.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); o.onSlot(ii); } }); })(i); }
+        }
+        row.appendChild(u);
+      }
+      row.appendChild(r === rows - 1 ? mk('🏁') : mk('↩'));
+      lane.appendChild(row);
+    }
+    return lane;
+  }
+  function pencilEl(pic, L, u, o) {                               /* level 3: a pencil with blocks, positions in units */
+    var bar = el('div', 'bar'), i;
+    bar.style.width = (L * u) + 'px'; bar.style.height = (u + 14) + 'px';
+    bar.appendChild(el('div', 'pen'));
+    pic.blocks.forEach(function (q) { var b = el('div', 'fb' + (q.layer ? ' top' : '')); b.style.left = (q.x * u) + 'px'; b.style.width = (q.w * u) + 'px'; b.style.height = u + 'px'; b.style.top = (q.layer ? 3 : 10) + 'px'; bar.appendChild(b); });
+    if (o && o.mark != null) { var m = el('div', 'mark', '▼'); m.style.left = (o.mark * u + u / 2 - 9) + 'px'; bar.appendChild(m); }
+    return bar;
+  }
+  function renderStage() {
+    if (!R) return;
+    var st = $('stage'), sc = $('scene'), ending = mode === 'ending' || mode === 'celebrate';
+    $('goal').className = ending ? 'good' : '';
+    $('goal').innerHTML = '<span class="wm"></span><span>' + (ending ? '→ ' + R.thing + ' ✓' : '→ ' + R.thing) + '</span>';
+    sc.innerHTML = ''; sc.className = R.kind;
+    var W = (st.clientWidth || 360) - 20, H = st.clientHeight || 360, k = R.kind, ask = S.phase === 'ask';
+    var step = mode === 'play' && !demoOn ? nextStep() : null, h2 = mode === 'play' && hintLevel >= 2;
+    if (k === 'cover') {
+      var n = R.lanes[0], pr = n <= 5 ? n : Math.ceil(n / 2);
+      sc.appendChild(laneEl({ id: 0, n: n, pr: pr, u: unitPx(n, pr, W), pieces: S.lanes[0], nums: showNums, lastGlow: ask, look: h2 && !ask, onUnit: function (pi) { tapUnit(0, pi); }, onSlot: tapSlot }));
+    } else if (k === 'compare') {
+      var mx = Math.max(R.lanes[0], R.lanes[1]), mn = Math.min(R.lanes[0], R.lanes[1]), uu = unitPx(mx, mx, W);
+      R.lanes.forEach(function (n, li) {
+        var longer = n > mn;
+        sc.appendChild(laneEl({ id: li, n: n, pr: n, u: uu, pieces: S.lanes[li], nums: showNums, link: ask && !longer ? 0 : (ask ? mn : 0), extraFrom: ask && extraShow && longer ? mn : null, look: h2 && !ask && firstOpen() === li, onUnit: function (pi) { tapUnit(li, pi); }, onSlot: tapSlot }));
+      });
+    } else if (k === 'sticks') {
+      var T = R.T, pr5 = T <= 5 ? T : Math.ceil(T / 2);
+      if (ri === 0) {                                                /* the first round pictures the idea: a 2-stick and a 3-stick make a 5 ribbon */
+        var exm = el('div', 'ref exm'); exm.setAttribute('aria-hidden', 'true');
+        [[2], '+', [3], '=', [5]].forEach(function (g) { if (typeof g === 'string') { exm.appendChild(el('b', '', g)); return; } var grp = el('span', 'exg'); for (var q = 0; q < g[0]; q++) grp.appendChild(el('i', 'su')); exm.appendChild(grp); });
+        sc.appendChild(exm);
+      }
+      sc.appendChild(el('div', 'tnum', String(T)));
+      var lane5 = laneEl({ id: 0, n: T, pr: pr5, u: unitPx(T, pr5, W), pieces: S.lanes[0], stick: true, look: (h2 || flashLong) && true, lookAll: true, onUnit: function () {} });
+      /* tapping a placed stick takes that stick back: wire each stick's units to its stick index */
+      var units = lane5.querySelectorAll('.u.blk'), pcs = S.lanes[0], ui = 0;
+      pcs.forEach(function (len, pi) { for (var q = 0; q < len; q++) { (function (pi, uel) { uel.addEventListener('click', function () { tapUnit(0, pi); }); uel.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapUnit(0, pi); } }); uel.setAttribute('aria-label', 'stick: tap to take it back'); uel.setAttribute('role', 'button'); uel.tabIndex = 0; if (step && step.remove === pi && h2) uel.classList.add('extra'); })(pi, units[ui++]); } });
+      sc.appendChild(lane5);
+    } else if (k === 'diff') {
+      var l = R.l, s = R.s, ud = unitPx(l, l, W);
+      var longRow = laneEl({ id: 1, n: l, pr: l, u: ud, pieces: new Array(l).fill(1), nums: false, onUnit: function () {} }); longRow.classList.add('longstick');
+      var shortRow = laneEl({ id: 0, n: l, pr: l, u: ud, pieces: new Array(s).fill(1), nums: false, look: mode === 'play' && hintLevel >= 1 && S.strip < l - s, lookAll: true, onUnit: function () {}, onSlot: null });
+      Array.prototype.forEach.call(shortRow.querySelectorAll('.u.slot'), function (u, i) {
+        var filled = i < S.strip; if (filled) { u.classList.remove('slot'); u.classList.add('blk', 'fill'); u.style.setProperty('--unit', '#8fd1cc'); u.textContent = String(i + 1); }
+        u.setAttribute('role', 'button'); u.tabIndex = 0; u.setAttribute('aria-label', filled ? 'block: tap to take it back' : 'empty space');
+        u.addEventListener('click', function () { tapStrip(i); }); u.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapStrip(i); } });
+      });
+      var ex = l - s, br = el('div', 'brace', '?'); br.style.width = (ex * ud + (ex - 1) * 3) + 'px'; br.style.marginLeft = (28 + 3 + s * (ud + 3)) + 'px';
+      if (S.strip < ex) sc.appendChild(br);                       /* the unknown part, pictured: how many blocks fit here? */
+      sc.appendChild(shortRow); sc.appendChild(longRow);
+    } else if (k === 'fair') {
+      var lay = fairLayout(W + 20, H, R.L), ref = el('div', 'ref'); ref.id = 'ref'; if (mode === 'play' && hintLevel === 1) ref.classList.add('look');
+      ref.appendChild(el('span', 'tick on', '✓')); ref.appendChild(mk('⭐')); ref.appendChild(pencilEl(fairPic(3), 3, 22)); ref.appendChild(mk('🏁'));
+      sc.appendChild(ref);
+      var fr = el('div', 'frames' + (lay.cols ? ' cols' : ''));
+      R.pics.forEach(function (p, i) {
+        var f = el('button', 'frame' + (sf || (mode === 'play' && hintLevel >= 2) ? ' sf' : '') + (guide && i === R.ask.answer ? ' hint' : '') + (bad === i ? ' ret' : '') + (mode !== 'play' && mode !== 'resolve' ? ' off' : ''));
+        f.dataset.f = i; f.style.width = lay.fw + 'px'; f.style.minHeight = lay.fh + 'px'; f.setAttribute('aria-label', 'picture ' + (i + 1));
+        var inner = el('div', 'fin'); inner.appendChild(el('span', 'tick')); inner.appendChild(mk('⭐')); inner.appendChild(pencilEl(p, R.L, lay.u, marks[i] ? { mark: p.mark } : null)); inner.appendChild(mk('🏁'));
+        f.appendChild(inner); f.addEventListener('click', function () { tapCard(i); }); fr.appendChild(f);
+      });
+      sc.appendChild(fr);
+    } else if (k === 'unit') {
+      var Wk = R.W, u4 = Math.max(26, Math.min(46, Math.floor((W - 70) / Wk))), worm = el('div', 'worm' + (mode === 'play' && hintLevel === 1 ? ' look' : ''));
+      worm.style.width = (Wk * u4) + 'px'; worm.style.height = '34px'; worm.appendChild(el('span', 'wface', '👀'));
+      var wr = el('div', 'row'); wr.appendChild(mk('⭐')); wr.appendChild(worm); wr.appendChild(mk('🏁')); sc.appendChild(wr);
+      /* every size already covers the worm, so the question can be answered by looking: which row has the fewest (or most) pieces? Numbers appear only when counted. */
+      R.sizes.forEach(function (sz, ci) {
+        var cnt = R.counts[ci], counted = cover && cover.indexOf(ci) >= 0, cr = el('div', 'row cov'); cr.appendChild(mk(''));
+        var bx = el('div', 'cvr'); bx.style.width = (Wk * u4) + 'px';
+        for (var q = 0; q < cnt; q++) { var b = el('div', 'cb', counted ? String(q + 1) : ''); b.style.width = (sz * u4) + 'px'; b.style.background = SIZE_COL[sz]; bx.appendChild(b); }
+        cr.appendChild(bx); sc.appendChild(cr);
+      });
+    }
+    Array.prototype.forEach.call(st.querySelectorAll('.reward'), function (o) { o.remove(); });   /* never more than one, and none once the next round starts */
+    if (ending) { var rw = el('div', 'reward'); rw.innerHTML = '<span class="wm big happy"></span><span class="re">' + R.thing + '</span>'; st.appendChild(rw); }
+    paintAll();
+  }
+  function numCard(c, extra) {
+    var b = el('button', 'pick' + extra, String(c)); b.style.fontSize = 'calc(var(--P) * .6)'; b.style.fontWeight = '900'; b.dataset.c = c; b.setAttribute('aria-label', WORDS[c]);
+    b.addEventListener('click', function () { tapCard(c); }); return b;
+  }
+  function renderPal() {
+    var box = $('pal'); box.innerHTML = '';
+    if (!R) return;
+    var ask = S.phase === 'ask', off = mode !== 'play' && mode !== 'resolve' ? ' off' : '', step = mode === 'play' && !demoOn ? nextStep() : null, k = R.kind;
+    if (k === 'cover' || k === 'compare') {
+      if (!ask) {
+        var pb = el('button', 'pick pile' + (mode === 'play' && hintLevel >= 1 ? ' hint' : '') + off); pb.setAttribute('aria-label', 'Add a block');
+        var ub = el('div', 'u blk pu'); ub.style.setProperty('--u', '44px'); ub.style.setProperty('--unit', UNIT_COL); pb.appendChild(ub); pb.appendChild(el('span', 'plus', '+'));
+        pb.addEventListener('click', tapPile); box.appendChild(pb);
+      } else {
+        R.ask.choices.forEach(function (c) { box.appendChild(numCard(c, off + (guide && c === R.ask.answer ? ' hint' : '') + (mode === 'play' && hintLevel >= 2 && c === R.ask.answer ? ' hint' : '') + (bad === c ? ' ret' : ''))); });
+      }
+    } else if (k === 'sticks') {
+      R.sticks.forEach(function (len) {
+        var b = el('button', 'pick supply' + (mode === 'play' && hintLevel >= 1 && step && step.supply === len ? ' hint' : '') + off); b.dataset.len = len; b.setAttribute('aria-label', 'stick of ' + WORDS[len] + ' squares');
+        for (var q = 0; q < len; q++) { var uq = el('i', 'su'); uq.style.background = STICK_COL[len]; b.appendChild(uq); }
+        b.addEventListener('click', function () { tapSupply(len); }); box.appendChild(b);
+      });
+    } else if (k === 'diff') {
+      R.ask.choices.forEach(function (c) { box.appendChild(numCard(c, off + (guide && c === R.ask.answer ? ' hint' : '') + (mode === 'play' && hintLevel >= 2 && c === R.ask.answer ? ' hint' : '') + (bad === c ? ' ret' : ''))); });
+    } else if (k === 'unit') {
+      R.sizes.forEach(function (sz, i) {
+        var b = el('button', 'pick' + off + (guide && i === R.ask.answer ? ' hint' : '') + (mode === 'play' && hintLevel >= 2 && i === R.ask.answer ? ' hint' : '') + (bad === i ? ' ret' : '')); b.dataset.c = i; b.setAttribute('aria-label', SIZE_NAMES[sz] + ' block');
+        var bl = el('i', 'ub'); bl.style.width = bl.style.height = (14 + sz * 11) + 'px'; bl.style.background = SIZE_COL[sz]; b.appendChild(bl);
+        b.addEventListener('click', function () { tapCard(i); }); box.appendChild(b);
+      });
+    }
+    $('app').classList.toggle('nopal', !box.children.length);
+  }
+  function paintAll() { var l = document.querySelectorAll('.wm'), i; for (i = 0; i < l.length; i++) l[i].innerHTML = wilma(l[i].classList.contains('happy')); paintHedgy(); }
+  function render() { renderDots(); renderPal(); renderStage(); }   /* the tray first: its height decides how much room the stage has */
+
+  /* ---------- input ---------- */
+  function capReplay() { if (tut === 1) { wobbleHedgy(); return; } if (Speaker.last) Speaker.tell(Speaker.last, null, Speaker.lastPic); }
+  $('cap').addEventListener('click', capReplay);
+  $('cap').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); capReplay(); } });
+  function cancelTut() {
+    if (tut !== 1 || mode !== 'play') return;
+    demoCut = Date.now(); tut = 0; tutGen++; clearVis(); showNums = false; cover = null; sf = false; hintLevel = 0; Speaker.stop(); render(); setTimers();
+  }
+  document.addEventListener('pointerdown', function () { resumeAudio(); stopDemo(); cancelTut(); }, true);
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  function pauseGame() {
+    if (tut === 1) { tutPaused = true; clearAll(); tut = 1; }
+    clearTimers(); clearTimeout(demoT); demoT = null; demoOn = false; demoGen++; $('ghost').hidden = true; clearTimeout(flashT); clearVis();
+    if (mode === 'resolve') { clearTimeout(resT); resT = null; mode = 'play'; flashLong = false; bad = -1; if (R && R.ask) guide = true; }
+    if (mode === 'ending') { clearTimeout(endT); endT = null; resumeAs = 'ending'; }
+    else if (mode === 'celebrate') { clearTimeout(nextT); nextT = null; resumeAs = 'celebrate'; }
+    Speaker.stop();
+  }
+  function resumeGame() {
+    if (tutPaused) { tutPaused = false; startRound(true, true); return; }
+    if (resumeAs) { var ra = resumeAs; resumeAs = ''; if (ra === 'ending') endT = setTimeout(finish, 500); else nextT = setTimeout(advance, 1500); return; }
+    if (mode !== 'play' || tut === 1) return;
+    render(); setTimers(); var o = opening(); Speaker.tell(S.phase === 'ask' ? o[0] : COPY.yours, null, S.phase === 'ask' ? o[1] : '🧒');
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) pauseGame(); else { resumeAudio(); if (mode !== 'adult') resumeGame(); } });
+  window.addEventListener('pagehide', function () { Speaker.stop(); });
+  /* ---------- buttons ---------- */
+  var home = $('home'), holdT = null, tapAt = 0, nudgeT = null;
+  function holdStart() { tapAt = Date.now(); home.classList.add('holding'); clearTimeout(holdT); holdT = setTimeout(function () { location.href = 'index.html'; }, HOLD_MS); }
+  function holdEnd() { home.classList.remove('holding'); clearTimeout(holdT); }
+  function nudgeHome() {
+    var r = home.getBoundingClientRect(), h = $('homehint');
+    h.style.left = r.left + 'px'; h.style.top = (r.bottom + 6) + 'px'; h.hidden = false;
+    home.classList.add('nudge'); clearTimeout(nudgeT);
+    nudgeT = setTimeout(function () { home.classList.remove('nudge'); h.hidden = true; }, HOLD_MS + 300);
+  }
+  home.addEventListener('pointerdown', holdStart);
+  home.addEventListener('pointerup', function () { var quick = Date.now() - tapAt < 450; holdEnd(); if (quick) nudgeHome(); });
+  ['pointerleave', 'pointercancel'].forEach(function (ev) { home.addEventListener(ev, holdEnd); });
+  home.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); location.href = 'index.html'; } });
+  $('bobo').addEventListener('click', boboTap);
+  $('say').addEventListener('click', sayAgain);
+  var armT = null;
+  $('again').addEventListener('click', function () {
+    if (mode !== 'play' || tut === 1) return;
+    var b = $('again');
+    if (!b.classList.contains('armed')) { b.classList.add('armed'); clearTimeout(armT); armT = setTimeout(function () { b.classList.remove('armed'); }, 2500); return; }
+    b.classList.remove('armed'); clearTimeout(armT); restartRound();
+  });
+  $('levelnext').addEventListener('click', function () { startLevel(); });
+  function howTo() { unlockAudio(); Speaker.init(); $('cover').hidden = true; $('levelend').hidden = true; ri = 0; done = [false, false, false]; startRound(true, true); }
+  $('how').addEventListener('click', howTo);
+  $('how2').addEventListener('click', howTo);
+  $('play').addEventListener('click', function () { unlockAudio(); Speaker.init(); startLevel(); });
+
+  /* ---------- grown-up corner: hold the star dots 2 s, answer a two-digit multiplication ---------- */
+  var pT = null, back = 'play';
+  function pStart() { clearTimeout(pT); pT = setTimeout(openGate, PARENT_MS); }
+  function pEnd() { clearTimeout(pT); }
+  $('dots').addEventListener('pointerdown', pStart);
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { $('dots').addEventListener(ev, pEnd); });
+  $('dots').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openGate(); } });
+  function openGate() {
+    if (mode !== 'play') return;
+    back = mode; pauseGame(); mode = 'adult';
+    var a = 13 + Math.floor(Math.random() * 7), b = 7 + Math.floor(Math.random() * 6), right = a * b;
+    $('sum').textContent = 'What is ' + a + ' × ' + b + '?';
+    var opts = [right, right + 10, right - 10, right + 3, right - 7].sort(function () { return Math.random() - 0.5; }), box = $('sumopts'); box.innerHTML = '';
+    opts.forEach(function (v) {
+      var bt = el('button', 'opt', String(v));
+      bt.addEventListener('click', function () { $('gate').hidden = true; if (v === right) openParent(); else closeAdult(); });
+      box.appendChild(bt);
+    });
+    $('gate').hidden = false;
+  }
+  function closeAdult() {
+    $('gate').hidden = true; $('parent').hidden = true;
+    if (mode !== 'adult') { mode = 'play'; startRound(false); return; }
+    mode = back; resumeGame();                       /* carry on exactly where the round was */
+  }
+  function openParent() { voices(); $('parent').hidden = false; }
+  function voices() {
+    var box = $('s-voice'); box.innerHTML = '';
+    function add(label, on, fn) { var bt = el('button', on ? 'on' : '', label); bt.addEventListener('click', fn); box.appendChild(bt); }
+    Speaker.list.forEach(function (v) {
+      add('🔊 ' + v.name.replace(/\(.*\)/, '').trim().slice(0, 18), !Speaker.off && Speaker.voice === v, function () {
+        Speaker.off = false; Speaker.chosen = true; Speaker.voice = v; Speaker.gen++; speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance("Hi! I'm Hedgy. Let's measure with Wilma!"); u.voice = v; u.lang = 'en-US'; u.rate = 0.9; u.pitch = 1.15; speechSynthesis.speak(u); voices();
+      });
+    });
+    add('📝 Captions + sounds only', Speaker.off || !Speaker.voice, function () { Speaker.off = true; voices(); });
+  }
+  $('pdone').addEventListener('click', closeAdult);
+
+  function restartRound() {
+    var keep = R; clearAll(); setRound(keep); mode = 'play'; hintLevel = 0;
+    var o = opening(); Speaker.tell(o[0], null, o[1]); render(); setTimers();
+  }
+
+  var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (mode === 'play' || mode === 'celebrate' || mode === 'ending' || mode === 'resolve') render(); }, 120); });
+  Speaker.init(); paintAll(); renderDots();
+
+})();
+</script>
+</body>
+</html>

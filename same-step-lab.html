@@ -90,13 +90,16 @@ body {
 /* level 3: pencils measured with blocks */
 .ref { display: flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 16px; background: var(--panel); border: 3px dashed var(--good); }
 .ref.look { animation: pulse 1s infinite; border-style: solid; }
+.exm { display: flex; align-items: center; gap: 8px; font-size: 24px; font-weight: 900; color: var(--muted); }
+.exm .exg { display: flex; gap: 2px; }
+.exm .su { display: block; width: 16px; height: 24px; border-radius: 4px; background: #2aa39b; }
 .tick { flex: none; width: 34px; height: 34px; border-radius: 9px; border: 3px solid var(--muted); background: #fff; display: grid; place-items: center; font-size: 24px; font-weight: 900; color: #fff; line-height: 1; }
 .tick.on { background: var(--good); border-color: var(--good); }
 .frames { display: flex; flex-direction: column; gap: 8px; align-items: center; }
 .frames.cols { flex-direction: row; }
 .frame { position: relative; border: 4px solid var(--line); border-radius: 20px; background: #fff; padding: 6px 8px; cursor: pointer; font: inherit; display: grid; place-items: center; }
 .frame.hint { border-color: var(--gold-dark); box-shadow: 0 0 0 5px var(--gold); animation: pulse 1s infinite; }
-.frame.ret { animation: wob .4s 2; }
+.frame.ret { animation: wob .4s 2; outline: 4px solid var(--gold-dark); outline-offset: 2px; }
 .frame.off { pointer-events: none; opacity: .75; }
 .frame.sf .mk { animation: pulse .9s infinite; color: var(--gold-dark); }
 .fin { display: flex; align-items: center; gap: 4px; pointer-events: none; }
@@ -166,7 +169,7 @@ body {
 @keyframes hop { 50% { transform: translateY(-18px) scale(1.12); } }
 @keyframes point { 50% { transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) {
-  #bobo, #bobo.cheer, .cell.hz.look, .cell.pc.land, .pick.hint, .point, .bigplay, .ibtn.armed, .pick.turning .patch, .pick.ret, .pick.flipdemo .patch, .reward, .cell .dot.hint { animation: none; }
+  #bobo, #bobo.cheer, .cell.hz.look, .cell.pc.land, .pick.hint, .point, .bigplay, .ibtn.armed, .pick.turning .patch, .pick.ret, .frame.ret, .pick.flipdemo .patch, .reward, .cell .dot.hint { animation: none; }
   .pick.hint { box-shadow: 0 0 0 6px var(--gold-dark); }
   .cell.hz.look { outline: 5px solid var(--gold-dark); outline-offset: 1px; }
   #ghost { transition: none !important; }
@@ -410,12 +413,12 @@ body {
     sizeCount: function (name, n) { return cap(name) + ' blocks: ' + WORDS[n] + '.'; }
   };
   var SIZE_NAMES = { 1: 'small', 2: 'middle', 3: 'big' };
-  var HOLD_MS = 1500, PARENT_MS = 2000, UNIT_COL = '#2aa39b', STICK_COL = { 2: '#3b82f6', 3: '#f59e0b' }, SIZE_COL = { 1: '#2aa39b', 2: '#6c8ee8', 3: '#9b6fd6' };
+  var HOLD_MS = 1500, PARENT_MS = 2000, UNIT_COL = '#2aa39b', STICK_COL = { 2: '#2aa39b', 3: '#2aa39b' }, SIZE_COL = { 1: '#2aa39b', 2: '#6c8ee8', 3: '#9b6fd6' };
 
   var level = 1, ri = 0, done = [false, false, false], R = null, S = null;
   var mode = 'cover', hintLevel = 0, tut = 0, tutGen = 0, tutPaused = false, demoOn = false, demoGen = 0, resumeAs = '', introSeen = {};
   var demoCut = 0, idleTimers = [], demoT = null, endT = null, nextT = null, resT = null, flashT = null, flashLong = false;
-  var wrongN = 0, misses = 0, guide = false, showNums = false, cover = null, marks = {}, sf = false, extraShow = false, bad = -1;
+  var numUpTo = 99, wrongN = 0, misses = 0, guide = false, showNums = false, cover = null, marks = {}, sf = false, extraShow = false, bad = -1;
   try { var sv = JSON.parse(localStorage.getItem('ss_v1')); if (sv && sv.level >= 1 && sv.level <= LEVELS) level = sv.level; } catch (e) {}
   function save() { try { localStorage.setItem('ss_v1', JSON.stringify({ level: level })); } catch (e) {} }
   function showCaption(t, pic) { $('ctxt').textContent = t; $('cpic').textContent = pic || ''; }
@@ -503,7 +506,7 @@ body {
   function clearTimers() { idleTimers.forEach(clearTimeout); idleTimers = []; }
   function clearAll() {
     clearTimers(); [demoT, endT, nextT, resT, flashT].forEach(clearTimeout);
-    demoT = endT = nextT = resT = flashT = null; demoOn = false; demoGen++; tut = 0; tutGen++; $('ghost').hidden = true;
+    demoT = endT = nextT = resT = flashT = null; demoOn = false; demoGen++; tut = 0; tutGen++; clearVis(); numUpTo = 99;
     guide = false; showNums = false; cover = null; marks = {}; sf = false; extraShow = false; bad = -1; flashLong = false;
   }
   function setTimers() {
@@ -512,20 +515,23 @@ body {
     var H = [8000, 16000, 30000];
     idleTimers = [setTimeout(function () { escalate(1); }, H[0]), setTimeout(function () { escalate(2); }, H[1]), setTimeout(function () { escalate(3); }, H[2])];
   }
-  function wobbleHedgy() { var b = $('bobo'); b.classList.remove('cheer'); void b.offsetWidth; b.classList.add('cheer'); setTimeout(function () { b.classList.remove('cheer'); }, 700); }
+  var visT = [];
+  function vt(f, ms) { visT.push(setTimeout(f, ms)); }
+  function clearVis() { visT.forEach(clearTimeout); visT = []; $('ghost').hidden = true; $('bobo').classList.remove('cheer'); }
+  function wobbleHedgy() { var b = $('bobo'); b.classList.remove('cheer'); void b.offsetWidth; b.classList.add('cheer'); vt(function () { b.classList.remove('cheer'); }, 700); }
   /* a hand that glides to an element and taps it (tutorial, intro and demo only) */
   function ghostTap(target, cb) {
     if (!target) { cb(); return; }
     var g = $('ghost'), r = target.getBoundingClientRect(), x = r.left + r.width / 2 - 14, y = r.top + r.height * 0.4;
     g.hidden = false; g.style.transition = 'none'; g.style.transform = 'none'; g.style.left = x + 'px'; g.style.top = Math.min(window.innerHeight - 80, y + 160) + 'px';
     void g.offsetWidth; g.style.transition = 'left .7s ease-in-out, top .7s ease-in-out, transform .15s'; g.style.top = y + 'px';
-    setTimeout(function () { g.style.transform = 'scale(.8)'; }, 750);
-    setTimeout(function () { g.hidden = true; g.style.transform = 'none'; cb(); }, 950);
+    vt(function () { g.style.transform = 'scale(.8)'; }, 750);
+    vt(function () { g.hidden = true; g.style.transform = 'none'; cb(); }, 950);
   }
 
   /* ---------- round state: S is written ONLY by act() ---------- */
   function setRound(r) {
-    R = r; wrongN = 0; misses = 0; guide = false; showNums = false; cover = null; marks = {}; sf = false; extraShow = false; bad = -1; flashLong = false;
+    R = r; numUpTo = 99; wrongN = 0; misses = 0; guide = false; showNums = false; cover = null; marks = {}; sf = false; extraShow = false; bad = -1; flashLong = false;
     act({ kind: 'reset', round: r });
   }
   function firstOpen() { var i; for (i = 0; i < S.lanes.length; i++) if (S.lanes[i].length < R.lanes[i]) return i; return -1; }
@@ -606,7 +612,7 @@ body {
   /* the first round of every level: the hand shows the one new thing, then hands the round to the child */
   function introDemo(g) {
     function ok() { return g === tutGen && tut === 1 && mode === 'play'; }
-    function later(ms, f) { setTimeout(function () { if (ok()) f(); }, ms); }
+    function later(ms, f) { vt(function () { if (ok()) f(); }, ms); }
     function finish() { if (!ok()) return; tut = 0; showNums = false; cover = null; sf = false; hintLevel = 1; render(); setTimers(); Speaker.tell(COPY.yours, null, '🧒'); }
     function addDemo(k, left) {
       ghostTap(pileEl(), function () {
@@ -656,12 +662,12 @@ body {
     if (tut === 1) { wobbleHedgy(); return; }
     if (Speaker.last) Speaker.tell(Speaker.last, null, Speaker.lastPic); else { var o = opening(); Speaker.tell(o[0], null, o[1]); }
   }
-  function stopDemo() { if (!demoOn) return; demoCut = Date.now(); demoOn = false; demoGen++; clearTimeout(demoT); demoT = null; $('ghost').hidden = true; hintLevel = 2; setTimers(); }
+  function stopDemo() { if (!demoOn) return; demoCut = Date.now(); demoOn = false; demoGen++; clearTimeout(demoT); demoT = null; $('ghost').hidden = true; hintLevel = 0; setTimers(); }
   /* the demo only points: the hand glides to the next thing and stops, then hands the round back */
   function demo() {
     clearTimers(); Speaker.tell(COPY.watch, null, '👀'); hintLevel = 3; demoOn = true; var dg = ++demoGen; render();
     function live() { return demoOn && dg === demoGen && mode === 'play'; }
-    function back() { if (!live()) return; demoOn = false; hintLevel = 2; render(); setTimers(); }
+    function back() { if (!live()) return; demoOn = false; hintLevel = 0; render(); setTimers(); }
     demoT = setTimeout(function () {
       demoT = null; if (!live()) return;
       var st = nextStep(), t = null;
@@ -715,22 +721,36 @@ body {
     miss(c);
   }
   /* level 4: a right prediction is tested too: every block size covers the worm and is counted */
-  function reveal() {
-    mode = 'resolve'; cover = R.sizes.map(function (s, i) { return i; });
-    render(); Speaker.tell(COPY.sizeCount(SIZE_NAMES[R.sizes[R.ask.answer]], R.counts[R.ask.answer]), null, '🧱');
-    resT = setTimeout(function () { resT = null; if (mode !== 'resolve') return; complete(); }, 3000);
+  function unitSeq(after) {
+    cover = []; var n = R.sizes.length;
+    (function step(i) {
+      resT = setTimeout(function () {
+        resT = null; if (mode !== 'resolve') return;
+        if (i < n) { cover.push(i); render(); Speaker.tell(COPY.sizeCount(SIZE_NAMES[R.sizes[i]], R.counts[i]), null, '🧱'); step(i + 1); } else after();
+      }, i === 0 ? 300 : 1800);
+    })(0);
   }
+  function reveal() { mode = 'resolve'; render(); unitSeq(complete); }
   /* a miss is information: the card returns, the evidence shows, then the right one glows and the child taps it */
   function miss(c) {
     misses++; wrongN++; Sfx.boing(); wobbleHedgy(); mode = 'resolve'; bad = c; var line, pic = '👀';
-    if (R.kind === 'cover') { showNums = true; line = COPY.countWith; pic = '🔢'; }
-    else if (R.kind === 'compare') { showNums = true; extraShow = true; line = COPY.extra; }
+    if (R.kind === 'cover' || R.kind === 'compare') {
+      var tot = Math.max.apply(null, S.lanes.map(function (l) { return l.length; })); showNums = true; numUpTo = 0; extraShow = false;
+      render(); Speaker.tell(R.kind === 'cover' ? COPY.countWith : COPY.extra, null, R.kind === 'cover' ? '🔢' : '👀');
+      (function step(k) { resT = setTimeout(function () { resT = null; if (mode !== 'resolve') return; if (k <= tot) { numUpTo = k; Sfx.note(k); if (k === tot) extraShow = R.kind === 'compare'; render(); step(k + 1); } else glow(); }, k === 0 ? 900 : 450); })(1);
+      return;
+    }
     else if (R.kind === 'fair') { marks[c] = true; line = COPY.defect[R.pics[c].defect]; pic = '👆'; }
-    else if (R.kind === 'unit') { cover = R.sizes.map(function (s, i) { return i; }); line = COPY.sizeCount(SIZE_NAMES[R.sizes[R.ask.answer]], R.counts[R.ask.answer]); pic = '🧱'; }
-    else { act({ kind: 'strip', i: 0, to: R.l - R.s }); line = COPY.strip; pic = '📏'; }
+    else if (R.kind === 'unit') { render(); unitSeq(glow); return; }
+    else {
+      line = COPY.strip; pic = '📏'; var ex6 = R.l - R.s; render(); Speaker.tell(line, null, pic);
+      (function step(k) { resT = setTimeout(function () { resT = null; if (mode !== 'resolve') return; if (k <= ex6) { act({ kind: 'strip', i: 0, to: k }); Sfx.note(k); render(); step(k + 1); } else glow(); }, k === 1 ? 900 : 450); })(1);
+      return;
+    }
     render(); Speaker.tell(line, null, pic);
-    resT = setTimeout(function () { resT = null; if (mode !== 'resolve') return; mode = 'play'; bad = -1; guide = true; render(); Speaker.tell(COPY.tapGlow, null, '👆'); setTimers(); }, R.kind === 'unit' ? 3200 : 2600);
+    resT = setTimeout(function () { resT = null; glow(); }, R.kind === 'unit' ? 3200 : 2600);
   }
+  function glow() { if (mode !== 'resolve') return; mode = 'play'; bad = -1; guide = true; render(); Speaker.tell(COPY.tapGlow, null, '👆'); setTimers(); }
   function complete() {
     mode = 'ending'; clearTimers(); hintLevel = 0; guide = false; render();
     var line = R.kind === 'cover' ? COPY.countLine(R.ask.answer) : R.kind === 'compare' ? COPY.moreLine(R.ask.answer) : R.kind === 'fair' ? COPY.fairYes : R.kind === 'unit' ? COPY.unitYes : R.kind === 'sticks' ? COPY.built : COPY.longerLine(R.ask.answer);
@@ -743,7 +763,7 @@ body {
     done[ri] = true; addSticker();
     render(); renderDots();
     Sfx.chime(); confetti();
-    var b = $('bobo'); b.firstChild.innerHTML = hedgy('happy'); b.classList.add('cheer'); setTimeout(function () { b.firstChild.innerHTML = hedgy(); b.classList.remove('cheer'); }, 1200);
+    var b = $('bobo'); b.firstChild.innerHTML = hedgy('happy'); b.classList.add('cheer'); vt(function () { b.firstChild.innerHTML = hedgy(); b.classList.remove('cheer'); }, 1200);
     nextT = setTimeout(advance, 3000);
   }
   function advance() {
@@ -788,7 +808,7 @@ body {
         if (p) {
           u.classList.add('blk'); u.style.setProperty('--unit', o.stick ? STICK_COL[p.len] : UNIT_COL);
           if (o.stick) { if (p.k === 0) u.classList.add('sa'); if (p.k === p.len - 1) u.classList.add('sz'); }
-          if (o.nums) u.textContent = String(i + 1);
+          if (o.nums && i < numUpTo) u.textContent = String(i + 1);
           if (o.extraFrom != null && i >= o.extraFrom) u.classList.add('extra');
           if (o.link && i < o.link) { u.appendChild(el('span', 'lk')); }
           if (o.lastGlow && i === up.length - 1) u.classList.add('last');
@@ -834,6 +854,11 @@ body {
       });
     } else if (k === 'sticks') {
       var T = R.T, pr5 = T <= 5 ? T : Math.ceil(T / 2);
+      if (ri === 0) {                                                /* the first round pictures the idea: a 2-stick and a 3-stick make a 5 ribbon */
+        var exm = el('div', 'ref exm'); exm.setAttribute('aria-hidden', 'true');
+        [[2], '+', [3], '=', [5]].forEach(function (g) { if (typeof g === 'string') { exm.appendChild(el('b', '', g)); return; } var grp = el('span', 'exg'); for (var q = 0; q < g[0]; q++) grp.appendChild(el('i', 'su')); exm.appendChild(grp); });
+        sc.appendChild(exm);
+      }
       sc.appendChild(el('div', 'tnum', String(T)));
       var lane5 = laneEl({ id: 0, n: T, pr: pr5, u: unitPx(T, pr5, W), pieces: S.lanes[0], stick: true, look: (h2 || flashLong) && true, lookAll: true, onUnit: function () {} });
       /* tapping a placed stick takes that stick back: wire each stick's units to its stick index */
@@ -920,11 +945,15 @@ body {
   function capReplay() { if (tut === 1) { wobbleHedgy(); return; } if (Speaker.last) Speaker.tell(Speaker.last, null, Speaker.lastPic); }
   $('cap').addEventListener('click', capReplay);
   $('cap').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); capReplay(); } });
-  document.addEventListener('pointerdown', function () { resumeAudio(); stopDemo(); }, true);
+  function cancelTut() {
+    if (tut !== 1 || mode !== 'play') return;
+    demoCut = Date.now(); tut = 0; tutGen++; clearVis(); showNums = false; cover = null; sf = false; hintLevel = 0; Speaker.stop(); render(); setTimers();
+  }
+  document.addEventListener('pointerdown', function () { resumeAudio(); stopDemo(); cancelTut(); }, true);
   document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   function pauseGame() {
     if (tut === 1) { tutPaused = true; clearAll(); tut = 1; }
-    clearTimers(); clearTimeout(demoT); demoT = null; demoOn = false; demoGen++; $('ghost').hidden = true; clearTimeout(flashT);
+    clearTimers(); clearTimeout(demoT); demoT = null; demoOn = false; demoGen++; $('ghost').hidden = true; clearTimeout(flashT); clearVis();
     if (mode === 'resolve') { clearTimeout(resT); resT = null; mode = 'play'; flashLong = false; bad = -1; if (R && R.ask) guide = true; }
     if (mode === 'ending') { clearTimeout(endT); endT = null; resumeAs = 'ending'; }
     else if (mode === 'celebrate') { clearTimeout(nextT); nextT = null; resumeAs = 'celebrate'; }

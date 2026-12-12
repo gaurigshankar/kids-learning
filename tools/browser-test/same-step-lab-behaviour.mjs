@@ -46,8 +46,10 @@ const q = (c, e) => c.eval(e);
   const nblk = await n();
   const wrong = await q(c, "(function(){var b=[...document.querySelectorAll('#pal .pick')].filter(x=>+x.dataset.c!==" + nblk + ")[0]; b.click(); return b.dataset.c})()");
   await c.wait(300);
-  T('L1 a wrong card shows the numbers and counts with me', (await q(c, "document.getElementById('ctxt').textContent")) === 'Count with me.' && await q(c, "document.querySelector('#scene .u.blk').textContent") === '1');
-  await c.wait(3200);
+  const capL1 = await q(c, "document.getElementById('ctxt').textContent");
+  await c.wait(1400);
+  T('L1 a wrong card counts the blocks one by one', capL1 === 'Count with me.' && await q(c, "document.querySelector('#scene .u.blk').textContent") === '1' && await q(c, "[...document.querySelectorAll('#scene .u.blk')].some(u=>u.textContent==='')"));
+  await c.wait(6000);
   T('L1 then the right card glows and asks for a tap', (await q(c, "document.getElementById('ctxt').textContent")) === 'Tap the glowing one.' && await q(c, "!!document.querySelector('#pal .pick.hint')"));
   await q(c, "document.querySelector('#pal .pick.hint').click()"); await c.wait(600);
   T('L1 the child finishes the round with the right tap', /blocks long/.test(await q(c, "document.getElementById('ctxt').textContent")));
@@ -61,7 +63,7 @@ for (const L of [4, 6]) {
   await q(c, "document.querySelectorAll('#pal .pick')[0].click()"); await c.wait(400);
   const cap = await q(c, "document.getElementById('ctxt').textContent");
   const missed = !/!$/.test(cap) || /blocks:/.test(cap);
-  if (/blocks:|Count the extra/.test(cap)) { await c.wait(3500); T('L' + L + ' miss shows the evidence then the glowing card', (await q(c, "document.getElementById('ctxt').textContent")) === 'Tap the glowing one.' && await q(c, "!!document.querySelector('#pal .pick.hint')"), cap); }
+  if (/blocks:|Count the extra/.test(cap)) { await c.wait(5200); T('L' + L + ' miss shows the evidence then the glowing card (L4: or a right pick, which also counts)', await (async () => { const k = await q(c, "document.getElementById('ctxt').textContent"); return (k === 'Tap the glowing one.' && await q(c, "!!document.querySelector('#pal .pick.hint')")) || (L === 4 && /Same worm|Which needs/.test(k)); })() , cap); }
   else T('L' + L + ' first card happened to be right (round completes)', /!/.test(cap), cap);
   if (L === 4) {
     // a right prediction is also tested: both coverings show before the round ends
@@ -89,14 +91,18 @@ for (const L of [4, 6]) {
   T('hide/show the tab keeps the round playable', await q(c, "document.querySelectorAll('.frame').length") === 3);
   T('L3 console clean', cleanLogs(c.logs).length === 0); c.close();
 }
-// ---- tap a card quickly during the intro does nothing harmful
+// ---- a touch during the first-round demo cancels it and hands the round over
 {
   const c = await open(390, 844, 'same-step-lab.html');
   await c.eval(`localStorage.setItem('ss_v1', JSON.stringify({level:2})); location.reload()`); await c.wait(900);
   await c.eval("document.getElementById('play').click()"); await c.wait(1500);
+  await q(c, "document.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))"); await c.wait(200);
   await q(c, "document.querySelector('.pile') && document.querySelector('.pile').click()"); await c.wait(300);
-  const n0 = await q(c, "document.querySelectorAll('#scene .u.blk').length");
-  T('an early tap during the intro demo does not add a block (it wobbles Hedgy)', n0 <= 2, String(n0));
+  const n1 = await q(c, "document.querySelectorAll('#scene .u.blk').length");
+  await c.wait(3500);
+  const n2 = await q(c, "document.querySelectorAll('#scene .u.blk').length");
+  T('a touch cancels the first-round demo: the child tap counts and the hand adds nothing more', n1 >= 1 && n2 === n1, n1 + ' -> ' + n2);
+  T('ghost hand hidden after cancel', await q(c, "document.getElementById('ghost').hidden"));
   T('console clean', cleanLogs(c.logs).length === 0); c.close();
 }
 console.log(out.join('\n'));

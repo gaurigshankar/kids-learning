@@ -190,6 +190,7 @@ The invariants in Part A still apply. Adapt as follows:
 
 - Serve with `python3 -m http.server`. Test with touch emulation at iPhone portrait 390x844, iPhone landscape 844x390, iPad landscape 1180x820 and iPad portrait, and on a real iPad/iPhone when possible. Console must be clean.
 - Script: (1) ▶ cover then the opening line completes before the first instruction; (2) finish a round by tapping only, dragging only, and tap-select then tap; (3) drop on empty space and drop an item back on its own card (it must not stay faded; hints must continue); (4) tap a placed item (returns); (5) make an uneven result (wobble + "make it fair", nothing red; the L3 demo moves one item); (6) idle: L1/L2/demo at `HINT_MS`; touch during the demo stops it; double-tap the mascot (no second demo); (7) rotate / switch tabs mid-drag, and let a timer fire mid-drag (no stuck float, no frozen input); (8) two fingers; (9) reduced motion (static rings, wobble outline, no confetti, sound still plays); (10) speech unsupported (still playable, `#live` updates); (11) reload restores the level; private mode does not crash; (12) quick tap on 🏠 does nothing, a 1.5 s hold or Enter exits; (13) no page scroll or text selection; (14) iPhone landscape with a notch (pile not under the notch); (15) background the app and return (sound still works).
+- A headless-Chrome bot and screenshot script are in `tools/browser-test/` (see WORKFLOW.md); they check that the game finishes and fits, not that a child understands it.
 - **If you cannot run a browser or device, state that explicitly in the PR and do not tick checklist boxes you did not run.** A headless Playwright smoke test (load, tap ▶, complete a round via `tapFriend`) is welcome.
 - Grep (against the file, not `COPY` wording): `grep -nEi "(#e53935|#f00\b|#ff0000|\bred\b|crimson|--bad|@keyframes shake|\bwrong\b|\bmissed\b|try again)" file.html` must return nothing. Check banned words in `COPY` by reading it.
 
@@ -268,6 +269,7 @@ Weeks 1-2 were reviewed by an Opus design review and two Codex reviews (high rea
 - Deviation (§15): patches in the tray are drawn from small squares (under 48 px) so up to four patches and the turn button fit on a narrow screen; the buttons that hold them stay at least 64 px.
 
 **Process**
+- The process is in [WORKFLOW.md](WORKFLOW.md). A board must **picture the goal** (a picture with a piece missing), never only a grid of coloured squares; the parent's cold read of Week 6 found this after every automated check passed.
 - Before shipping an exercise, run an independent review (Codex at high reasoning effort, or an Opus design review) and list each finding with its disposition (fixed / deferred with reason / rejected with reason) in the PR. Treat the parent's real-iPad notes as the final gate before the next exercise.
 
 ## 16. Acceptance checklist

@@ -384,11 +384,11 @@ body {
     coverBoth: 'Cover both ribbons.',
     howMore: 'How many more blocks?',
     extra: 'These blocks are extra.',
-    fair: 'Which measure is fair?',
-    fairLook: 'Same blocks, star to flag.',
+    fair: 'Which one is like the tick?',
+    fairLook: 'Blocks touch. Star to flag.',
     refLine: 'Fair looks like this.',
     defect: { late: 'It starts late.', gap: 'There is a gap.', overlap: 'They overlap.', big: 'One block is bigger.' },
-    fairYes: 'Fair! Same blocks, star to flag.',
+    fairYes: 'Yes! Blocks touch, star to flag.',
     more: 'Which needs more blocks?', fewer: 'Which needs fewer blocks?', most: 'Which needs the most blocks?', fewest: 'Which needs the fewest blocks?',
     lookWorm: 'Look at the worm.',
     coverBig: 'Cover the worm with big blocks.',
@@ -578,7 +578,7 @@ body {
   function askLine() {
     if (R.kind === 'cover') return [COPY.howMany, '🔢'];
     if (R.kind === 'compare') return [COPY.howMore, '🔢'];
-    if (R.kind === 'fair') return [COPY.fair, '🔍'];
+    if (R.kind === 'fair') return [COPY.fair, '✅'];
     if (R.kind === 'unit') return [COPY[R.ask.mode], '🧱'];
     if (R.kind === 'diff') return [COPY.side, '📏'];
     return [COPY.sticks, '🪵'];
@@ -902,7 +902,8 @@ body {
         cr.appendChild(bx); sc.appendChild(cr);
       });
     }
-    if (ending) { var rw = el('div', 'reward'); rw.innerHTML = '<span class="wm big happy"></span><span class="re">' + R.thing + '</span>'; st.appendChild(rw); } else { var old = st.querySelector('.reward'); if (old) old.remove(); }
+    Array.prototype.forEach.call(st.querySelectorAll('.reward'), function (o) { o.remove(); });   /* never more than one, and none once the next round starts */
+    if (ending) { var rw = el('div', 'reward'); rw.innerHTML = '<span class="wm big happy"></span><span class="re">' + R.thing + '</span>'; st.appendChild(rw); }
     paintAll();
   }
   function numCard(c, extra) {

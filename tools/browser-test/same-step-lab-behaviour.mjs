@@ -53,6 +53,9 @@ const q = (c, e) => c.eval(e);
   T('L1 then the right card glows and asks for a tap', (await q(c, "document.getElementById('ctxt').textContent")) === 'Tap the glowing one.' && await q(c, "!!document.querySelector('#pal .pick.hint')"));
   await q(c, "document.querySelector('#pal .pick.hint').click()"); await c.wait(600);
   T('L1 the child finishes the round with the right tap', /blocks long/.test(await q(c, "document.getElementById('ctxt').textContent")));
+  T('exactly one celebration overlay shows while celebrating', await q(c, "document.querySelectorAll('.reward').length") === 1);
+  await c.wait(7000);
+  T('the celebration overlay is gone when the next round starts', await q(c, "document.querySelectorAll('.reward').length") === 0);
   T('L1 console clean', cleanLogs(c.logs).length === 0); c.close();
 }
 // ---- L4 and L6 miss flows

@@ -1,6 +1,6 @@
 # Storyboard review prompt (copy, fill the <...>, send to the reviewer read-only)
 
-You are reviewing a STORYBOARD (no code yet) for a kindergarten math game (ages 5-7, iPad, no reading needed) in /path/to/kids-learning. Read DESIGN.md (all of it, especially §1, §4-§9, §14, §17), AGENTS.md and the storyboard at <path>. Child and lesson context from the parent: <what the child has already mastered; the topic and rigor wanted>. All content must be original.
+You are reviewing a STORYBOARD (no code yet) for a kindergarten math game (ages 5-7, iPad, no reading needed) in /path/to/kids-learning. Read DESIGN.md (all of it, especially §1, §4-§9, §14, §17), AGENTS.md and the storyboard at <path>. Context from the parent: the child's school teaches one level ahead of his grade, and the home club should match that rigor (club topics, Math Kangaroo-style picture questions). Also fill in: <what the child has already mastered, e.g. a toddler shape sorter>; <this week's topic>. All content must be original.
 
 Check and answer concisely, with concrete findings (severity: blocker / important / nit):
 1. Is each level too easy, too hard, or a repeat of the one before? Is there a real decision, not a guess or a trace?

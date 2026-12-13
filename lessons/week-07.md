@@ -82,7 +82,7 @@ Levels 1 and 2 (a clean round on level 1 skips ahead). Sit beside the child. Bef
 - Giving up on level 5 when one space is left: he needs to learn that taking a stick back is allowed and clever.
 
 ## Grown-up notes
-Do not say a measure is "wrong". Say "It has a gap" or "It starts late" and let him fix it. The game says the same. It speaks and shows captions; the voice can be switched to captions and sounds only in the grown-up corner (hold the stars, answer the multiplication). Sound effects stay on. Nothing but the level reached is saved (in this browser, under `ss_v1`).
+Do not say a measure is "wrong". Say "It has a gap" or "It starts late" and let him fix it. The game says the same. It speaks and shows captions; the voice can be switched to captions and sounds only in the grown-up corner (hold the stars, answer the multiplication). Sound effects stay on. To jump to any level (for testing, or to repeat one), hold the stars, answer the multiplication, and tap a level number; or open the page with `?level=4` on the end of the address. Nothing but the level reached is saved (in this browser, under `ss_v1`).
 
 ## Matching app
 `same-step-lab.html` has six levels, a worm named Wilma, and Hedgy as the helper. Tests: `node tools/verify-same-step.mjs`; browser tests are in `tools/browser-test/`.

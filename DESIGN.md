@@ -282,6 +282,9 @@ Weeks 1-2 were reviewed by an Opus design review and two Codex reviews (high rea
 - Numbers on cards speak the actual round value from `COPY` functions ("Four blocks long!"); every round is celebrated, including after a miss.
 - `tools/verify-same-step.mjs` proves one right answer per round, the geometry of every picture, the stick graph, and that the picture layout fits at the four test sizes; `tools/browser-test/same-step-lab-bot.mjs` and `-behaviour.mjs` play and probe the real page.
 
+**Level access (all games)**
+- A grown-up can jump to any level: the grown-up corner (hold the stars, answer the multiplication) lists the levels as buttons, and `?level=N` on the page address opens level N. Same-Step Lab has both; older games are being retrofitted, so check before assuming.
+
 **Process**
 - The process and the definition of done are in [WORKFLOW.md](WORKFLOW.md).
 - Before shipping an exercise, run an independent review (Codex at high reasoning effort, or an Opus design review) and list each finding with its disposition (fixed / deferred with reason / rejected with reason) in the PR. Treat the parent's real-iPad notes as the final gate before the next exercise.

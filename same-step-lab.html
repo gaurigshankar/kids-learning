@@ -226,6 +226,7 @@ body {
 </div>
 <div class="overlay adult" id="parent" hidden role="dialog" aria-label="Grown-up settings">
   <h2>Grown-up corner</h2>
+  <div>Go to level</div><div class="grp" id="s-level"></div>
   <div>Voice (tap to listen)</div><div class="grp" id="s-voice"></div>
   <div class="note">If no friendly voice is installed, the game uses captions and sounds. Settings last until the page is closed.</div>
   <button class="opt" id="pdone">Done</button>
@@ -421,6 +422,7 @@ body {
   var demoCut = 0, idleTimers = [], demoT = null, endT = null, nextT = null, resT = null, flashT = null, flashLong = false;
   var numUpTo = 99, wrongN = 0, misses = 0, guide = false, showNums = false, cover = null, marks = {}, sf = false, extraShow = false, bad = -1;
   try { var sv = JSON.parse(localStorage.getItem('ss_v1')); if (sv && sv.level >= 1 && sv.level <= LEVELS) level = sv.level; } catch (e) {}
+  try { var ql = parseInt(new URLSearchParams(location.search).get('level'), 10); if (ql >= 1 && ql <= LEVELS) level = ql; } catch (e) {}   /* ?level=4 opens that level (for grown-ups and testing) */
   function save() { try { localStorage.setItem('ss_v1', JSON.stringify({ level: level })); } catch (e) {} }
   function showCaption(t, pic) { $('ctxt').textContent = t; $('cpic').textContent = pic || ''; }
   /* ---------- sound: one voice at a time, in order ---------- */
@@ -1022,7 +1024,16 @@ body {
     if (mode !== 'adult') { mode = 'play'; startRound(false); return; }
     mode = back; resumeGame();                       /* carry on exactly where the round was */
   }
-  function openParent() { voices(); $('parent').hidden = false; }
+  function openParent() { levels(); voices(); $('parent').hidden = false; }
+  /* grown-up level picker: jump to any level (its first round shows the short demo again) */
+  function levels() {
+    var box = $('s-level'); box.innerHTML = '';
+    for (var n = 1; n <= LEVELS; n++) (function (n) {
+      var bt = el('button', n === level || (level === LEVELS && n === LEVELS) ? 'on' : '', String(n));
+      bt.addEventListener('click', function () { $('gate').hidden = true; $('parent').hidden = true; clearAll(); level = n; delete introSeen[n]; save(); $('levelend').hidden = true; startLevel(); });
+      box.appendChild(bt);
+    })(n);
+  }
   function voices() {
     var box = $('s-voice'); box.innerHTML = '';
     function add(label, on, fn) { var bt = el('button', on ? 'on' : '', label); bt.addEventListener('click', fn); box.appendChild(bt); }

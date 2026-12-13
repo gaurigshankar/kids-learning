@@ -30,14 +30,18 @@ function findChrome() {
 // One rule for "console is clean": anything except plain console.log lines counts (errors, warnings, exceptions).
 export const cleanLogs = (logs) => logs.filter((l) => !/^log:/.test(l));
 
+const closers = new Set();
+process.setMaxListeners(0);
+process.on('exit', () => closers.forEach((f) => f()));
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { closers.forEach((f) => f()); process.exit(130); });
+
 export async function open(w, h, path, mobile = true) {
   const url = /^https?:/.test(path) ? path : BASE_URL + '/' + path.replace(/^\//, '');
   const dir = mkdtempSync(join(tmpdir(), 'cdp-'));
   const chrome = spawn(findChrome(), ['--headless=new', '--no-sandbox', '--disable-gpu', '--remote-debugging-port=0', '--user-data-dir=' + dir, 'about:blank'], { stdio: 'ignore' });
   let closed = false;
-  const close = () => { if (closed) return; closed = true; try { chrome.kill('SIGKILL'); } catch (e) { /* gone */ } try { rmSync(dir, { recursive: true, force: true }); } catch (e) { /* busy */ } };
-  process.on('exit', close);
-  for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { close(); process.exit(130); });
+  const close = () => { if (closed) return; closed = true; closers.delete(close); try { chrome.kill('SIGKILL'); } catch (e) { /* gone */ } try { rmSync(dir, { recursive: true, force: true }); } catch (e) { /* busy */ } };
+  closers.add(close);
   try {
     let port = 0;
     for (let i = 0; i < 75 && !port; i++) {
